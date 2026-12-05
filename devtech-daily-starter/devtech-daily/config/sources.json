@@ -1,0 +1,43 @@
+{
+  "rss": [
+    {
+      "name": "InfoQ",
+      "category": "Backend",
+      "url": "https://feed.infoq.com/"
+    },
+    {
+      "name": "The New Stack",
+      "category": "Backend",
+      "url": "https://thenewstack.io/feed/"
+    },
+    {
+      "name": "Spring Blog",
+      "category": "Java / Spring",
+      "url": "https://spring.io/blog.atom"
+    },
+    {
+      "name": "GitHub Blog",
+      "category": "GitHub",
+      "url": "https://github.blog/feed/"
+    },
+    {
+      "name": "Hugging Face Blog",
+      "category": "AI",
+      "url": "https://huggingface.co/blog/feed.xml"
+    }
+  ],
+  "github_queries": [
+    {
+      "name": "Java projects",
+      "category": "Java / GitHub",
+      "q": "language:Java stars:>100 pushed:>2026-01-01"
+    },
+    {
+      "name": "AI developer tools",
+      "category": "AI / GitHub",
+      "q": "(topic:llm OR topic:ai OR topic:agent) stars:>100 pushed:>2026-01-01"
+    }
+  ],
+  "max_items": 18,
+  "request_timeout_seconds": 20
+}
