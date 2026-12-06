@@ -1,244 +1,141 @@
-#!/usr/bin/env python3
-"""Collect public developer sources and generate one source-attributed daily briefing."""
-from __future__ import annotations
-import datetime as dt
-import email.utils
-import html
-import json
-import os
-import re
-import sys
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
-import xml.etree.ElementTree as ET
+import json, re, html, urllib.request, urllib.parse, xml.etree.ElementTree as ET
 from pathlib import Path
+from datetime import datetime, timezone, timedelta
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = json.loads((ROOT / "config/sources.json").read_text(encoding="utf-8"))
-KST = dt.timezone(dt.timedelta(hours=9))
-TODAY = dt.datetime.now(KST).date()
-DATE = TODAY.isoformat()
-USER_AGENT = "DevTechDailyBot/1.0 (GitHub Pages editorial digest)"
-MAX_ITEMS = int(CONFIG.get("max_items", 18))
-TIMEOUT = int(CONFIG.get("request_timeout_seconds", 20))
+KST = timezone(timedelta(hours=9))
+TODAY = datetime.now(KST).date()
+CFG = json.loads((ROOT / "config/sources.json").read_text(encoding="utf-8"))
 
-def get(url: str, headers: dict | None = None) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
-        return response.read()
+def get(url, headers=None):
+    req = urllib.request.Request(url, headers={"User-Agent":"DEVLOG-Daily/2.0", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read()
 
-def clean_text(value: str, limit: int = 650) -> str:
-    value = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", value or "")
-    value = re.sub(r"(?s)<[^>]+>", " ", value)
-    value = html.unescape(value)
-    value = re.sub(r"\s+", " ", value).strip()
-    if len(value) > limit:
-        value = value[:limit].rsplit(" ", 1)[0] + "…"
-    return value
+def clean(s):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
 
-def parse_date(value: str | None) -> dt.datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = email.utils.parsedate_to_datetime(value)
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=dt.timezone.utc)
-        return parsed
-    except Exception:
-        try:
-            return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
-        except Exception:
-            return None
-
-def collect_rss(source: dict) -> list[dict]:
-    data = get(source["url"])
-    root = ET.fromstring(data)
-    entries = []
-    # RSS 2.0 and Atom support
-    for node in root.findall(".//item") + root.findall(".//{http://www.w3.org/2005/Atom}entry"):
-        def child_text(names):
-            for name in names:
-                found = node.find(name)
-                if found is not None and found.text:
-                    return found.text.strip()
-            return ""
-        title = child_text(["title", "{http://www.w3.org/2005/Atom}title"])
-        link = child_text(["link"])
-        if not link:
-            link_node = node.find("{http://www.w3.org/2005/Atom}link")
-            if link_node is not None:
-                link = link_node.attrib.get("href", "")
-        summary = child_text(["description", "summary", "{http://www.w3.org/2005/Atom}summary",
-                              "content:encoded", "{http://purl.org/rss/1.0/modules/content/}encoded"])
-        published = child_text(["pubDate", "published", "updated",
-                                "{http://www.w3.org/2005/Atom}published",
-                                "{http://www.w3.org/2005/Atom}updated"])
+def rss(source):
+    root = ET.fromstring(get(source["url"]))
+    found = []
+    for node in root.iter():
+        if node.tag.split("}")[-1].lower() not in ("item", "entry"):
+            continue
+        vals = {}
+        for child in list(node):
+            k = child.tag.split("}")[-1].lower()
+            vals[k] = child
+        title = clean("".join(vals["title"].itertext())) if "title" in vals else ""
+        link = ""
+        if "link" in vals:
+            link = vals["link"].attrib.get("href") or (vals["link"].text or "")
+        descnode = vals.get("description") or vals.get("summary") or vals.get("content")
+        desc = clean("".join(descnode.itertext()))[:450] if descnode is not None else ""
         if title and link:
-            entries.append({
-                "title": clean_text(title, 180), "url": link,
-                "summary": clean_text(summary), "source": source["name"],
-                "category": source["category"], "published": published,
-                "kind": "article", "score": 2
-            })
-    return entries
+            found.append({"title":title, "url":link.strip(), "summary":desc,
+                          "source":source["name"], "category":source["category"], "kind":"article"})
+    return found
 
-def collect_github(query: dict) -> list[dict]:
-    params = urllib.parse.urlencode({"q": query["q"], "sort": "stars", "order": "desc", "per_page": 5})
-    url = "https://api.github.com/search/repositories?" + params
-    data = json.loads(get(url, {"Accept":"application/vnd.github+json"}).decode("utf-8"))
-    result = []
-    for repo in data.get("items", []):
-        result.append({
-            "title": repo.get("full_name", "GitHub repository"),
-            "url": repo.get("html_url", ""),
-            "summary": clean_text(repo.get("description") or "저장소 설명이 제공되지 않았습니다."),
-            "source": "GitHub", "category": query["category"],
-            "published": repo.get("pushed_at", ""),
-            "kind": "repository",
-            "stars": int(repo.get("stargazers_count", 0)),
-            "language": repo.get("language") or "미지정",
-            "score": 1
-        })
-    return result
+def github(search):
+    q = urllib.parse.urlencode({"q":search["query"],"sort":"updated","order":"desc","per_page":4})
+    data = json.loads(get("https://api.github.com/search/repositories?"+q,
+                         {"Accept":"application/vnd.github+json"}))
+    return [{"title":x["full_name"],"url":x["html_url"],
+             "summary":clean(x.get("description") or "소개가 등록되지 않은 공개 저장소입니다."),
+             "source":"GitHub","category":"GITHUB","kind":"repo",
+             "stars":x.get("stargazers_count",0),"language":x.get("language") or "미지정"}
+            for x in data.get("items",[])]
 
-def unique_items(items: list[dict]) -> list[dict]:
-    seen, output = set(), []
-    for item in items:
-        key = item["url"].rstrip("/").lower()
-        if key and key not in seen:
-            seen.add(key)
-            output.append(item)
-    output.sort(key=lambda x: (x.get("published", ""), x.get("score", 0)), reverse=True)
-    return output[:MAX_ITEMS]
+def esc(s): return html.escape(str(s or ""))
 
-def md_escape(value: str) -> str:
-    return value.replace("|", r"\|").replace("[", r"\[").replace("]", r"\]")
+def inline(s):
+    s = esc(s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"\[(.+?)\]\((https?://[^)]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', s)
+    return s
 
-def build_post(items: list[dict]) -> str:
+def render_markdown(md):
+    out=[]
+    for line in md.splitlines():
+        if line.startswith("---") or re.match(r"^(title|date|description):",line): continue
+        if line.startswith("# "): out.append("<h1>"+esc(line[2:])+"</h1>")
+        elif line.startswith("## "): out.append("<h2>"+esc(line[3:])+"</h2>")
+        elif line.startswith("### "): out.append("<h3>"+esc(line[4:])+"</h3>")
+        elif line.startswith("> "): out.append("<blockquote>"+esc(line[2:])+"</blockquote>")
+        elif line.strip(): out.append("<p>"+inline(line)+"</p>")
+    return "\n".join(out)
+
+CSS = """
+:root{--bg:#f6f4ef;--paper:#fffefa;--ink:#202a35;--muted:#77818a;--line:#e7e3da;--accent:#d66a43;--navy:#23364a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',sans-serif;line-height:1.85}
+a{color:inherit;text-decoration:none}a:hover{color:var(--accent)}.wrap{max-width:1080px;margin:auto;padding:0 25px}
+header{border-bottom:1px solid var(--line)}.top{height:76px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-size:23px;letter-spacing:-1px}.brand span{color:var(--accent)}nav{display:flex;gap:24px;color:var(--muted);font-size:14px}
+.hero{padding:76px 0 58px;border-bottom:1px solid var(--line)}.eyebrow,.tag{font:500 11px 'DM Mono',monospace;letter-spacing:1.5px;color:var(--accent)}
+h1{font-size:clamp(35px,6vw,62px);line-height:1.2;letter-spacing:-2.5px;margin:18px 0;max-width:800px}.hero p{color:var(--muted);max-width:650px}
+.feature{background:var(--navy);color:white;border-radius:18px;padding:30px;margin:26px 0 42px;display:flex;justify-content:space-between;gap:20px;align-items:end}.feature p{color:#c4d0dc}.feature .tag{color:#f1a17f}
+.pill{border:1px solid #627487;border-radius:99px;padding:7px 13px;white-space:nowrap;font-size:12px}
+.section{margin:42px 0 18px}.section h2{font-size:24px;letter-spacing:-1px}.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:23px;transition:.2s}.card:hover{transform:translateY(-3px);border-color:#d5b6a7}
+.card h3{font-size:19px;line-height:1.5;margin:12px 0 8px}.card p{font-size:14px;color:var(--muted)}.meta{font:11px 'DM Mono',monospace;color:var(--muted)}
+.article{max-width:780px;margin:55px auto;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(25px,6vw,62px)}
+.article h1{font-size:clamp(32px,5vw,48px)}.article h2{margin:42px 0 12px;padding-top:15px;border-top:1px solid var(--line);font-size:25px}
+.article h3{margin:30px 0 8px;font-size:20px}.article p{color:#45515c;font-size:16px}.article blockquote{border-left:3px solid var(--accent);padding:8px 18px;background:#faf5f0;color:var(--muted)}
+.article a{color:#b85432;text-decoration:underline;text-underline-offset:3px}
+footer{margin-top:75px;border-top:1px solid var(--line);padding:30px 0 45px;color:var(--muted);font-size:13px}
+@media(max-width:650px){.wrap{padding:0 18px}.hero{padding:50px 0 38px}.feature{display:block;padding:23px}.cards{grid-template-columns:1fr}.article{margin:25px 12px;padding:25px 20px}nav{gap:12px;font-size:12px}}
+"""
+
+def shell(title, body):
+    return """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>"""+esc(title)+""" | DEVLOG</title><meta name="description" content="개발자의 시선으로 정리하는 기술 노트">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>"""+CSS+"""</style></head><body><header><div class="wrap top"><a class="brand" href="index.html">DEV<span>LOG</span></a><nav><a href="index.html">홈</a><a href="archive.html">아카이브</a><a href="about.html">소개</a></nav></div></header>"""+body+"""<footer><div class="wrap">DEVLOG · 기술을 읽고, 경험을 기록하다.<br>공개 자료를 출처와 함께 정리하는 개발 노트</div></footer></body></html>"""
+
+def main():
+    items=[]; errors=[]
+    for s in CFG["rss"]:
+        try: items += rss(s)
+        except Exception as e: errors.append(s["name"]+": "+str(e))
+    for s in CFG["github_searches"]:
+        try: items += github(s)
+        except Exception as e: errors.append("GitHub "+s["name"]+": "+str(e))
+    unique=[]; seen=set()
+    for x in items:
+        key=x["url"].split("?")[0]
+        if key not in seen: seen.add(key); unique.append(x)
+    items=unique[:CFG.get("max_items",10)]
     if not items:
-        raise RuntimeError("수집된 자료가 없습니다. 빈 콘텐츠를 발행하지 않습니다.")
-    categories = {}
-    for item in items:
-        categories.setdefault(item["category"], []).append(item)
-    lines = [
-        "---", f'title: "{DATE} 개발 기술 브리핑: Java · 백엔드 · AI · GitHub"',
-        f'date: {DATE}T08:00:00+09:00', "draft: false",
-        'description: "공개 기술 뉴스와 GitHub 프로젝트를 출처 링크와 함께 정리한 오늘의 개발 브리핑입니다."',
-        'tags: ["개발 브리핑", "Java", "Backend", "AI", "GitHub"]',
-        "---", "",
-        f"# {DATE} 개발 기술 브리핑", "",
-        "> 이 글은 공개 RSS 피드와 GitHub 공개 API에서 수집한 자료를 편집한 데일리 브리핑입니다. 각 항목의 원문 링크에서 세부 내용과 최신 상태를 확인하세요.", "",
-        "## 오늘의 수집 요약", "",
-        f"- 수집·중복 제거 후 선정한 자료: **{len(items)}건**",
-        f"- 포함 분야: **{', '.join(categories.keys())}**", "",
-        "## 주요 자료", ""
-    ]
-    for category, group in categories.items():
-        lines += [f"### {category}", ""]
-        for item in group:
-            lines += [f"#### [{md_escape(item['title'])}]({item['url']})"]
-            if item["kind"] == "repository":
-                lines.append(f"- GitHub 저장소 · 언어: {item['language']} · 별: {item['stars']:,}")
-            else:
-                lines.append(f"- 출처: {item['source']}")
-            if item.get("summary"):
-                lines.append(f"- 요약: {item['summary']}")
-            if item.get("published"):
-                lines.append(f"- 원문 게시/수정 시각: {item['published']}")
-            lines.append("")
-    lines += [
-        "## 편집자 메모", "",
-        "오늘의 자료는 제목, 제공된 설명, 공개 저장소 메타데이터를 기준으로 정리했습니다. 이는 독립적인 기술 검증이나 성능 비교를 의미하지 않습니다. 실제 적용 전에는 공식 문서, 릴리스 노트, 라이선스와 보안 공지를 확인하세요.", "",
-        "## 출처 및 이용 안내", "",
-        "- 각 제목은 원문으로 연결됩니다. 본문에는 원문 전체를 복제하지 않고 짧은 설명만 포함했습니다.",
-        "- 원문 저작권과 이용 조건은 각 제공자의 정책을 따릅니다.",
-        "- 자동 수집 결과에는 오류나 오래된 정보가 포함될 수 있습니다.", ""
-    ]
-    return "\n".join(lines)
+        (ROOT/"data/latest-run.json").write_text(json.dumps({"status":"no_sources","errors":errors},ensure_ascii=False,indent=2),encoding="utf-8")
+        raise SystemExit("No source items found; skipped publishing.")
+    date=TODAY.isoformat(); slug=TODAY.strftime("%Y-%m-%d")
+    title=f"{TODAY:%Y년 %m월 %d일}, 개발자가 챙겨볼 기술 소식"
+    intro="오늘은 Java와 Backend, AI 생태계에서 눈여겨볼 만한 업데이트를 모았습니다. 제목만 나열하기보다 어떤 자료인지, 개발자가 어디를 살펴보면 좋을지 중심으로 정리했습니다."
+    md=["---",f"title: {title}",f"date: {date}","---","",f"# {title}","",
+        "> DEVLOG는 매일의 기술 변화를 놓치지 않도록 출처를 확인하고 핵심을 정리합니다.","",
+        "## 오늘의 한 줄","",intro,"","## 오늘 살펴볼 이야기",""]
+    for i,x in enumerate(items,1):
+        md += [f"### {i}. {x['title']}","",f"**분야** {x['category']} · **출처** {x['source']}",""]
+        if x["kind"]=="repo":
+            md += [f"GitHub 공개 저장소입니다. 주요 언어는 **{x['language']}**, 현재 공개된 스타는 **{x['stars']:,}개**입니다.",""]
+        if x["summary"]: md += [x["summary"],""]
+        md += ["**실무에서 살펴볼 점**","",
+               "프로젝트에 적용할지 판단하려면 현재 사용 중인 버전과 운영 환경에 어떤 영향을 주는지 먼저 확인하는 편이 좋겠습니다. 특히 공식 문서와 변경 내역을 함께 살펴보세요.","",
+               f"[원문 확인하기]({x['url']})",""]
+    md += ["## 마무리하며","","기술 소식은 많이 읽는 것보다 내 프로젝트와 연결해 보는 일이 중요합니다. 관심 있는 항목은 원문과 공식 문서를 확인하고, 실제 적용 전에는 작은 테스트 환경에서 검증해 보세요.","",
+           "---","","<small>이 글은 공개 RSS 및 GitHub 자료를 바탕으로 자동 편집한 큐레이션입니다. 원문이 최종 기준이며, 확인되지 않은 개인 경험이나 사실을 덧붙이지 않습니다.</small>"]
+    mdtext="\n".join(md)
+    (ROOT/"content/posts"/(slug+".md")).write_text(mdtext,encoding="utf-8")
+    PUBLIC=ROOT/"public"; PUBLIC.mkdir(exist_ok=True)
+    article=shell(title,'<main class="article"><article><div class="eyebrow">DAILY BRIEFING · '+date+'</div>'+render_markdown(mdtext)+'</article><p><a href="index.html">← 홈으로 돌아가기</a></p></main>')
+    (PUBLIC/(slug+".html")).write_text(article,encoding="utf-8")
+    cards="".join('<a class="card" href="'+slug+'.html"><div class="tag">'+esc(x["category"])+'</div><h3>'+esc(x["title"])+'</h3><p>'+esc(x["summary"][:150])+'</p><div class="meta">'+esc(x["source"])+' · 원문 보기 ↗</div></a>' for x in items[:8])
+    home='<section class="hero"><div class="wrap"><div class="eyebrow">A DAILY NOTE FOR DEVELOPERS</div><h1>기술을 읽고,<br>경험을 기록하다.</h1><p>빠르게 변하는 개발 기술을 그냥 지나치지 않고, 오늘의 변화와 실무에서 살펴볼 지점을 차분하게 정리합니다.</p></div></section><div class="wrap"><section class="feature"><div><div class="tag">TODAY’S EDITION · '+date+'</div><h2>'+esc(title)+'</h2><p>'+esc(intro)+'</p></div><a class="pill" href="'+slug+'.html">오늘의 글 읽기 →</a></section><div class="section"><div class="eyebrow">LATEST NOTES</div><h2>오늘 살펴볼 이야기</h2></div><div class="cards">'+cards+'</div><div class="section"><div class="eyebrow">EDITOR’S NOTE</div><h2>이 블로그에 대하여</h2><p style="color:var(--muted);max-width:700px">DEVLOG는 Java, Backend, AI, GitHub 생태계의 공개 자료를 모아 출처와 함께 소개하는 개발 노트입니다. 중요한 기술적 판단은 원문과 공식 문서에서 확인할 수 있도록 링크를 제공합니다.</p></div></div>'
+    (PUBLIC/"index.html").write_text(shell("개발자의 기술 노트",home),encoding="utf-8")
+    about='<main class="article"><div class="eyebrow">ABOUT DEVLOG</div><h1>기술을 읽고,<br>경험을 기록합니다.</h1><p>DEVLOG는 개발자가 매일 마주하는 기술 변화 중 다시 살펴볼 만한 내용을 모아두는 개인 기술 노트입니다.</p><h2>어떻게 만들어지나요?</h2><p>공개 RSS와 GitHub 자료를 수집하고 출처를 보존한 채 읽기 쉬운 브리핑으로 편집합니다. 유료 AI API를 사용하지 않기 때문에 원문에 없는 사실이나 가상의 경험을 만들어 넣지 않습니다.</p></main>'
+    (PUBLIC/"about.html").write_text(shell("소개",about),encoding="utf-8")
+    (ROOT/"data/latest-run.json").write_text(json.dumps({"date":date,"status":"published","items":len(items),"errors":errors},ensure_ascii=False,indent=2),encoding="utf-8")
+    print(f"Published {date}: {len(items)} items")
 
-def render_html(posts: list[tuple[str, str]]) -> None:
-    out = ROOT / "public"
-    out.mkdir(exist_ok=True)
-    cards = []
-    for slug, title in posts:
-        cards.append(f'<article><h2><a href="./posts/{slug}/index.html">{html.escape(title)}</a></h2><p>{slug}</p></article>')
-    page = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DevTech Daily</title><style>
-:root{color-scheme:light dark}body{font-family:system-ui,-apple-system,sans-serif;max-width:850px;margin:48px auto;padding:0 20px;line-height:1.7}a{color:#3987ff;text-decoration:none}header{border-bottom:1px solid #8885;margin-bottom:28px}article{padding:18px 0;border-bottom:1px solid #8885}.muted{opacity:.7}code{background:#8882;padding:2px 5px;border-radius:4px}</style></head><body>
-<header><h1><a href="./index.html">DevTech Daily</a></h1><p class="muted">매일 한 편, 개발 기술 자료를 출처와 함께 정리합니다.</p></header><main>""" + "\n".join(cards) + """</main><footer class="muted"><p>자동 수집 콘텐츠입니다. 적용 전 원문과 공식 문서를 확인하세요.</p></footer></body></html>"""
-    (out / "index.html").write_text(page, encoding="utf-8")
-    for slug, title in posts:
-        md = (ROOT / "content" / "posts" / f"{slug}.md").read_text(encoding="utf-8")
-        body = []
-        in_code = False
-        for line in md.splitlines():
-            if line.strip() == "---":
-                continue
-            if line.startswith("# "):
-                body.append("<h1>" + html.escape(line[2:]) + "</h1>")
-            elif line.startswith("## "):
-                body.append("<h2>" + html.escape(line[3:]) + "</h2>")
-            elif line.startswith("### "):
-                body.append("<h3>" + html.escape(line[4:]) + "</h3>")
-            elif line.startswith("#### "):
-                m = re.match(r"#### \[(.*?)\]\((.*?)\)", line)
-                if m: body.append(f'<h4><a href="{html.escape(m.group(2), quote=True)}">{html.escape(m.group(1))}</a></h4>')
-                else: body.append("<h4>"+html.escape(line[5:])+"</h4>")
-            elif line.startswith("> "):
-                body.append("<blockquote>"+html.escape(line[2:])+"</blockquote>")
-            elif line.startswith("- "):
-                body.append("<p>• "+html.escape(line[2:])+"</p>")
-            elif line.strip():
-                body.append("<p>"+html.escape(line)+"</p>")
-        target = out / "posts" / slug
-        target.mkdir(parents=True, exist_ok=True)
-        article = page.replace("<main>" + "\n".join(cards) + "</main>", "<main>" + "\n".join(body) + "</main>")
-        (target / "index.html").write_text(article, encoding="utf-8")
-
-def main() -> int:
-    all_items = []
-    errors = []
-    for source in CONFIG.get("rss", []):
-        try:
-            found = collect_rss(source)
-            all_items.extend(found)
-            print(f"[OK] RSS {source['name']}: {len(found)} items")
-        except Exception as exc:
-            errors.append(f"RSS {source['name']}: {exc}")
-            print(f"[WARN] RSS {source['name']}: {exc}", file=sys.stderr)
-    for query in CONFIG.get("github_queries", []):
-        try:
-            found = collect_github(query)
-            all_items.extend(found)
-            print(f"[OK] GitHub {query['name']}: {len(found)} items")
-            time.sleep(1)
-        except Exception as exc:
-            errors.append(f"GitHub {query['name']}: {exc}")
-            print(f"[WARN] GitHub {query['name']}: {exc}", file=sys.stderr)
-    items = unique_items(all_items)
-    if not items:
-        print("No source items collected; refusing to publish.", file=sys.stderr)
-        return 1
-    slug = f"{DATE}-daily-devtech-briefing"
-    post_dir = ROOT / "content" / "posts"
-    post_dir.mkdir(parents=True, exist_ok=True)
-    post_path = post_dir / f"{slug}.md"
-    if not post_path.exists():
-        post_path.write_text(build_post(items), encoding="utf-8")
-    else:
-        print(f"[INFO] Post already exists; preserving it: {post_path}")
-    title = f"{DATE} 개발 기술 브리핑"
-    existing = []
-    for path in sorted(post_dir.glob("*.md"), reverse=True):
-        existing.append((path.stem, path.stem))
-    render_html(existing)
-    report = {"date": DATE, "collected": len(all_items), "selected": len(items),
-              "errors": errors, "post": str(post_path.relative_to(ROOT))}
-    (ROOT / "data").mkdir(exist_ok=True)
-    (ROOT / "data" / "latest-run.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 0
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": main()
