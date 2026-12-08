@@ -2,7 +2,7 @@ name: Daily blog
 
 on:
   schedule:
-    - cron: "0 23 * * *" # 08:00 KST
+    - cron: "7 23 * * *" # 08:07 KST
   workflow_dispatch:
 
 permissions:
