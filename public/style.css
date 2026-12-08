@@ -12,3 +12,6 @@
   .nav-page { display: none; }
   .menu-panel .mobile-about { display: block; border-top: 1px solid var(--line); }
 }
+
+.article-figure { margin: 1.5rem 0; }
+.article-figure img { display: block; width: 100%; max-width: 560px; height: auto; }
