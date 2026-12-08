@@ -77,7 +77,7 @@ def load_posts():
         text=path.read_text(encoding='utf-8'); match=re.search(r'^title:\s*(.+)$',text,re.M) or re.search(r'^# (.+)$',text,re.M)
         title=match.group(1).strip('"\'') if match else date+' 기술 브리핑'; body=re.sub(r'\A---\s*\n.*?\n---\s*\n','',text,flags=re.S); body=re.sub(r'^# .*\n','',body,count=1,flags=re.M)
         out.append(dict(date=date,title=title,description='이전 버전에 발행된 개발 기술 브리핑',body=body,category='Trend',mode='이전 브리핑',sources=[],slug=path.stem))
-    return sorted(out,key=lambda p:(p['date'], p['slug'] == p['date'], p['slug']),reverse=True)
+    return sorted(out,key=lambda p:(p['date'], p.get('mode') != '이전 브리핑', p['slug'] == p['date'], p['slug']),reverse=True)
 def unused_queue(posts):
     used={p.get('queue_id') for p in posts}; return [p for p in sorted(QUEUE.glob('*.json')) if p.stem not in used]
 def publish(date,seed_only=False):

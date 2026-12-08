@@ -39,6 +39,19 @@ class DailyBlogTests(unittest.TestCase):
             self.assertTrue((self.public/(Path(name).stem+'.html')).exists())
         self.assertIn('4편', (self.public/'archive.html').read_text())
         self.assertEqual(self.snapshot(), self.old)
+    def test_republished_note_is_featured_and_original_is_preserved(self):
+        import json
+        note = blog.readjson(blog.QUEUE/'01.json')
+        note.update(date='2026-12-08', slug='2026-12-08-note', queue_id='01', mode='편집 기술 노트')
+        blog.write(self.posts/'2026-12-08-note.json', json.dumps(note, ensure_ascii=False))
+        posts = blog.load_posts()
+        self.assertEqual(posts[0]['slug'], '2026-12-08-note')
+        self.assertEqual(len(posts), 5)
+        blog.publish('2026-12-08', seed_only=True)
+        blog.render(blog.load_posts())
+        self.assertIn('2026-12-08-note.html', (self.public/'index.html').read_text())
+        self.assertTrue((self.public/'2026-12-08.html').exists())
+        self.assertEqual(self.snapshot(), self.old)
     def test_existing_day_no_duplicate(self):
         blog.publish('2026-12-08', seed_only=True)
         self.assertEqual(len(blog.load_posts()),4)
