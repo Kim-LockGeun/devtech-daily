@@ -52,6 +52,14 @@ class DailyBlogTests(unittest.TestCase):
         self.assertIn('2026-12-08-note.html', (self.public/'index.html').read_text())
         self.assertTrue((self.public/'2026-12-08.html').exists())
         self.assertEqual(self.snapshot(), self.old)
+    def test_brand_assets_and_metadata(self):
+        blog.render(blog.load_posts())
+        page = (self.public/'index.html').read_text(encoding='utf-8')
+        self.assertIn('CODEGRAIN', page)
+        self.assertIn('href="favicon.svg"', page)
+        self.assertTrue((self.public/'favicon.svg').exists())
+        self.assertIn('<title>CODEGRAIN</title>', (self.public/'feed.xml').read_text(encoding='utf-8'))
+        self.assertEqual(self.snapshot(), self.old)
     def test_existing_day_no_duplicate(self):
         blog.publish('2026-12-08', seed_only=True)
         self.assertEqual(len(blog.load_posts()),4)

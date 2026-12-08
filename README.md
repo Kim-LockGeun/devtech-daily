@@ -1,4 +1,4 @@
-# DEVLOG v3 — 개발자의 기술 노트
+# CODEGRAIN v3 — 개발자의 기술 노트
 
 [블로그](https://kim-lockgeun.github.io/devtech-daily/) · [자동 발행 실행 기록](https://github.com/Kim-LockGeun/devtech-daily/actions)
 
@@ -21,7 +21,7 @@ main의 코드 변경은 자동 배포를 시작합니다. Actions의 Daily blog
 
 ## 구조
 
-- scripts: 글 생성 엔진, CSS, JS
+- scripts: 글 생성 엔진, CSS, JS, favicon
 - content/posts: 기존 Markdown 및 신규 JSON 글
 - content/queue: 미리 준비한 기술 노트 5편
 - config/sources.json: 공개 RSS 출처
@@ -29,3 +29,7 @@ main의 코드 변경은 자동 배포를 시작합니다. Actions의 Daily blog
 - tests: 중복 발행, 기존 원본 보존, 대체 글, 큐 소진 회귀 검사
 
 GitHub 공개 저장소 표준 러너와 무료 Pages를 사용하는 구성입니다. 정책/서비스 제한에 따라 운영이 지연되거나 실패할 수 있으며 유료 서비스로 자동 전환하지 않습니다.
+
+## Vercel 연결
+
+`vercel.json`은 프로젝트 루트에서 기존 `public` 폴더를 정적 웹 사이트로 배포하도록 설정합니다. Vercel에서 이 공개 GitHub 저장소를 가져와 무료 Hobby 플랜의 프로젝트를 생성하고 도메인을 지정해야 합니다. 주소가 실제로 연결되기 전에는 기존 GitHub Pages와 RSS 주소를 유지합니다. 최초 배포 후 GitHub Actions가 생성한 커밋의 Vercel 자동 배포 여부를 별도로 확인합니다.
