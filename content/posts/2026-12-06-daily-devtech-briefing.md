@@ -1,12 +1,13 @@
 ---
-title: "2026-12-06 개발 기술 브리핑: Java · 백엔드 · AI · GitHub"
+title: SageMaker에서 LLM을 서빙하려면? Hugging Face 자료 모음
 date: 2026-12-06T08:00:00+09:00
 draft: false
-description: "공개 기술 뉴스와 GitHub 프로젝트를 출처 링크와 함께 정리한 오늘의 개발 브리핑입니다."
 tags: ["개발 브리핑", "Java", "Backend", "AI", "GitHub"]
+description: 모델 배포를 준비할 때 참고할 추론 컨테이너 소개와, 모델 평가에 활용할 리더보드 자료를 모았다.
+category: AI
 ---
 
-# 2026-12-06 개발 기술 브리핑
+# SageMaker에서 LLM을 서빙하려면? Hugging Face 자료 모음
 
 > 이 글은 공개 RSS 피드와 GitHub 공개 API에서 수집한 자료를 편집한 데일리 브리핑입니다. 각 항목의 원문 링크에서 세부 내용과 최신 상태를 확인하세요.
 
