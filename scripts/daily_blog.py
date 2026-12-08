@@ -132,11 +132,15 @@ def minutes(p): return max(1,math.ceil(len(p['body'])/550))
 def slug(p): return urllib.parse.quote(p['slug'],safe='-')+'.html'
 def card(p):
     return f'<article class="post-card" data-category="{e(p["category"])}"><div class="meta"><span class="tag">{e(p["category"])}</span> <time>{e(p["date"])}</time> · {minutes(p)}분</div><h2><a href="{slug(p)}">{e(p["title"])}</a></h2><p>{e(p["description"])}</p><a class="read" href="{slug(p)}">이어서 읽기 <span>↗</span></a></article>'
+def asset_url(name):
+    digest = hashlib.sha256((ROOT/'scripts'/name).read_bytes()).hexdigest()[:12]
+    return f'{name}?v={digest}'
+
 def shell(title,description,body):
     category_links = ''.join(f'<a href="archive.html?category={c}">{c}</a>' for c in CATEGORIES)
     menu = f'<details class="category-menu"><summary aria-label="카테고리 메뉴"><span aria-hidden="true">☰</span></summary><div class="menu-panel"><strong>카테고리</strong><a href="archive.html">전체 글</a>{category_links}<a class="mobile-about" href="about.html">블로그 소개</a></div></details>'
 
-    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="style.css"><script src="site.js" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><span class="brand">CODEGRAIN<span class="accent">.</span></span><span>하루 한 편, 깊어지는 기술 · <a href="about.html">편집 원칙</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
+    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="{asset_url('style.css')}"><script src="{asset_url('site.js')}" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><span class="brand">CODEGRAIN<span class="accent">.</span></span><span>하루 한 편, 깊어지는 기술 · <a href="about.html">편집 원칙</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
 def render(posts):
     if not posts: raise SystemExit('No posts to render')
     PUBLIC.mkdir(exist_ok=True)
