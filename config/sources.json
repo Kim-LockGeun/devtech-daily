@@ -1,1 +1,39 @@
-{"rss":[{"name":"Spring Blog","url":"https://spring.io/blog.atom","category":"Java"},{"name":"GitHub Blog","url":"https://github.blog/feed/","category":"GitHub"},{"name":"Hugging Face","url":"https://huggingface.co/blog/feed.xml","category":"AI"},{"name":"Cloudflare Blog","url":"https://blog.cloudflare.com/rss/","category":"Backend"},{"name":"Kubernetes Blog","url":"https://kubernetes.io/feed.xml","category":"Trend"}]}
+{
+  "rss": [
+    {
+      "name": "Spring Blog",
+      "url": "https://spring.io/blog.atom",
+      "category": "Backend"
+    },
+    {
+      "name": "Hugging Face",
+      "url": "https://huggingface.co/blog/feed.xml",
+      "category": "AI"
+    },
+    {
+      "name": "Cloudflare Blog",
+      "url": "https://blog.cloudflare.com/rss/",
+      "category": "Backend"
+    },
+    {
+      "name": "Kubernetes Blog",
+      "url": "https://kubernetes.io/feed.xml",
+      "category": "Backend"
+    },
+    {
+      "name": "GitHub Blog · Git",
+      "url": "https://github.blog/tag/git/feed/",
+      "category": "Git"
+    },
+    {
+      "name": "web.dev",
+      "url": "https://web.dev/static/blog/feed.xml",
+      "category": "Frontend"
+    },
+    {
+      "name": "Chrome for Developers",
+      "url": "https://developer.chrome.com/static/blog/feed.xml",
+      "category": "Frontend"
+    }
+  ]
+}

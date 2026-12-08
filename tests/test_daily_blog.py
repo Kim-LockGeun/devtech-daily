@@ -60,30 +60,37 @@ class DailyBlogTests(unittest.TestCase):
         self.assertTrue((self.public/'favicon.svg').exists())
         self.assertIn('<title>CODEGRAIN</title>', (self.public/'feed.xml').read_text(encoding='utf-8'))
         self.assertEqual(self.snapshot(), self.old)
-    def test_existing_day_no_duplicate(self):
-        blog.publish('2026-12-08', seed_only=True)
-        self.assertEqual(len(blog.load_posts()),4)
-        self.assertEqual(self.snapshot(),self.old)
-    def test_seed_and_duplicate(self):
-        blog.publish('2026-12-09', seed_only=True)
-        blog.publish('2026-12-09', seed_only=True)
-        self.assertEqual(len(blog.load_posts()),5)
+    def test_four_per_day_and_idempotent(self):
+        date = '2026-12-09'
+        blog.publish(date, seed_only=True)
+        today = [p for p in blog.load_posts() if p['date'] == date]
+        self.assertCountEqual([p['category'] for p in today], blog.CATEGORIES)
+        snapshot = {p.name: p.read_bytes() for p in self.posts.glob('*.json')}
+        blog.publish(date, seed_only=True)
+        self.assertEqual(snapshot, {p.name: p.read_bytes() for p in self.posts.glob('*.json')})
         blog.render(blog.load_posts())
-        self.assertTrue((self.public/'2026-12-09-note.html').exists())
-        self.assertEqual(self.snapshot(),self.old)
-    def test_ai_failure_falls_back(self):
-        blog.publish('2026-12-09', seed_only=True)
-        item = dict(title='test',url='https://example.org/a',date='2026-12-09',summary='sample',category='Java',source='test')
-        with patch.object(blog,'collect',return_value=[item]), patch.object(blog,'generate',side_effect=TimeoutError):
-            blog.publish('2026-12-10')
-        post = blog.load_posts()[0]
-        self.assertEqual(post['queue_id'],'02')
-        self.assertEqual(post['mode'],'편집 기술 노트')
-        self.assertEqual(self.snapshot(),self.old)
-    def test_queue_exhausted_no_new_post(self):
-        for i in range(9,14): blog.publish(f'2026-12-{i:02d}',seed_only=True)
-        with self.assertRaises(SystemExit): blog.publish('2026-12-14',seed_only=True)
-        self.assertEqual(len(blog.load_posts()),9)
-        self.assertEqual(self.snapshot(),self.old)
+        for post in today:
+            self.assertTrue((self.public/blog.slug(post)).exists())
+
+    def test_partial_day_retries_only_missing_category(self):
+        frontend = self.posts.parent/'queue/06.json'
+        # Both Frontend drafts are withheld on the first run.
+        backup = frontend.read_bytes()
+        frontend.unlink()
+        (frontend.parent/'01.json').unlink()
+        date = '2026-12-09'
+        blog.publish(date, seed_only=True)
+        self.assertEqual(blog.missing_categories(blog.load_posts(), date), ['Frontend'])
+        frontend.write_bytes(backup)
+        blog.publish(date, seed_only=True)
+        self.assertEqual(blog.missing_categories(blog.load_posts(), date), [])
+        self.assertEqual(len(list(self.posts.glob('*.json'))), 4)
+
+    def test_model_and_fallback_stay_in_category(self):
+        candidate = dict(title='topic', url='https://example.org/topic', category='AI', summary='a'*400)
+        with patch.object(blog,'collect',return_value=[candidate]), patch.object(blog,'reference_topics',return_value=[]), patch.object(blog,'generate',side_effect=TimeoutError) as generate:
+            blog.publish('2026-12-09')
+        generate.assert_called_once_with(candidate)
+        self.assertEqual(blog.missing_categories(blog.load_posts(),'2026-12-09'), [])
 
 if __name__ == '__main__': unittest.main()
