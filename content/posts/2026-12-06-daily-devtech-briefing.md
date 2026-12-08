@@ -1,103 +1,31 @@
 ---
-title: SageMaker에서 LLM을 서빙하려면? Hugging Face 자료 모음
-date: 2026-12-06T08:00:00+09:00
-draft: false
-tags: ["개발 브리핑", "Java", "Backend", "AI", "GitHub"]
-description: 모델 배포를 준비할 때 참고할 추론 컨테이너 소개와, 모델 평가에 활용할 리더보드 자료를 모았다.
+title: SageMaker에 모델을 올리기 전, 추론 요청부터 설계하기
+date: 2026-12-06
 category: AI
+description: 문장 분류 예제로 모델과 추론 엔드포인트의 역할을 나누고 요청·응답을 점검한다.
+format: tutorial
 ---
 
-# SageMaker에서 LLM을 서빙하려면? Hugging Face 자료 모음
+문장을 주면 긍정인지 부정인지 알려주는 기능을 만든다고 해 보자. 모델 파일만 있다고 웹 애플리케이션이 바로 호출할 수 있는 것은 아니다. 요청을 받아 입력을 변환하고 모델을 실행한 뒤 결과를 돌려주는 과정이 필요하다. SageMaker에 Hugging Face 모델을 배포하기 전에 이 과정을 작은 예제로 먼저 그려볼 수 있다.
 
-> 이 글은 공개 RSS 피드와 GitHub 공개 API에서 수집한 자료를 편집한 데일리 브리핑입니다. 각 항목의 원문 링크에서 세부 내용과 최신 상태를 확인하세요.
+## 한 문장으로 입출력 계약 만들기
 
-## 오늘의 수집 요약
+이 글에서는 텍스트 분류 파이프라인을 예로 든다. 입력 예시는 아래처럼 문장 하나로 충분하다. 실습의 첫 단계는 종이나 편집기에서 진행할 수 있다.
 
-- 수집·중복 제거 후 선정한 자료: **18건**
-- 포함 분야: **AI**
+```json
+{"inputs": "The product arrived on time."}
+```
 
-## 주요 자료
+호출하는 쪽이 필요로 하는 것은 분류 이름과 점수라고 적어 둔다. 모델마다 레이블 이름이나 반환 구조가 다를 수 있으므로 모델 카드의 예시에서 실제 필드와 의미를 확인한다. LABEL_0이라는 이름만 보고 긍정이라고 단정하면 배포가 정상이어도 화면에 반대 결과를 표시할 수 있다.
 
-### AI
+## 요청이 지나가는 경로 따라가기
 
-#### [Introducing the Hugging Face LLM Inference Container for Amazon SageMaker](https://huggingface.co/blog/sagemaker-huggingface-llm)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 31 May 2023 00:00:00 GMT
+애플리케이션이 엔드포인트에 요청을 보내면 추론 컨테이너가 입력을 받아 모델이 처리할 형태로 변환한다. 모델이 계산한 결과는 다시 응답 형식으로 바뀐다. 요청 형식 오류와 분류 오류는 이 흐름의 다른 지점에서 발생한다. 응답이 아예 오지 않으면 호출 상태와 입력 형식부터 보고, 응답은 성공인데 분류가 반대로 보이면 레이블 매핑과 모델의 작업 종류를 살핀다.
 
-#### [Introducing BERTopic Integration with the Hugging Face Hub](https://huggingface.co/blog/bertopic)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 31 May 2023 00:00:00 GMT
+## 배포 전에 만들 수 있는 작은 테스트
 
-#### [Understanding BigBird's Block Sparse Attention](https://huggingface.co/blog/big-bird)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 31 Mar 2021 00:00:00 GMT
+긍정 문장과 부정 문장을 하나씩 준비한 뒤, 모델 카드에 맞춘 모의 응답으로 결과 화면을 그려 본다. 빈 입력에서는 어떤 안내를 보여줄지도 정한다. 이 테스트로 모델 정확도를 측정할 수는 없지만 앱이 응답을 잘못 해석하는 문제는 실제 엔드포인트를 만들기 전에 발견할 수 있다.
 
-#### [Google releases Gemma 2 2B, ShieldGemma and Gemma Scope](https://huggingface.co/blog/gemma-july-update)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 31 Jul 2024 00:00:00 GMT
+## 참고 자료
 
-#### [Introducing the Enterprise Scenarios Leaderboard: a Leaderboard for Real World Use Cases](https://huggingface.co/blog/leaderboard-patronus)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 31 Jan 2024 00:00:00 GMT
-
-#### [OpenRAIL: Towards open and responsible AI licensing frameworks](https://huggingface.co/blog/open_rail)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 31 Aug 2022 00:00:00 GMT
-
-#### [Open TTS Leaderboard: Scalable Evaluation for Multilingual Text-to-Speech and Voice Cloning](https://huggingface.co/blog/open-tts-leaderboard)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 30 Sep 2026 00:00:00 GMT
-
-#### [VQ-Diffusion](https://huggingface.co/blog/vq-diffusion)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 30 Nov 2022 00:00:00 GMT
-
-#### [AudioLDM 2, but faster ⚡️](https://huggingface.co/blog/audioldm2)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 30 Aug 2023 00:00:00 GMT
-
-#### [How to Build an MCP Server with Gradio](https://huggingface.co/blog/gradio-mcp)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 30 Apr 2025 00:00:00 GMT
-
-#### [The 4 Things Qwen-3’s Chat Template Teaches Us](https://huggingface.co/blog/qwen-3-chat-template-deep-dive)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 30 Apr 2025 00:00:00 GMT
-
-#### [On the Shifting Global Compute Landscape](https://huggingface.co/blog/huggingface/shifting-compute-landscape)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 29 Oct 2025 13:56:45 GMT
-
-#### [Building a Healthcare Robot from Simulation to Deployment with NVIDIA Isaac](https://huggingface.co/blog/lerobotxnvidia-healthcare)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 29 Oct 2025 00:00:00 GMT
-
-#### [Benchmarking Text Generation Inference](https://huggingface.co/blog/tgi-benchmarking)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 29 May 2024 00:00:00 GMT
-
-#### [Liftoff! How to get started with your first ML project 🚀](https://huggingface.co/blog/your-first-ml-project)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 29 Jun 2022 00:00:00 GMT
-
-#### [Granite 4.1 LLMs: How They’re Built](https://huggingface.co/blog/ibm-granite/granite-4-1)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 29 Apr 2026 15:01:48 GMT
-
-#### [DeepInfra on Hugging Face Inference Providers 🔥](https://huggingface.co/blog/inference-providers-deepinfra)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 29 Apr 2026 00:00:00 GMT
-
-#### [Image Classification with AutoTrain](https://huggingface.co/blog/autotrain-image-classification)
-- 출처: Hugging Face Blog
-- 원문 게시/수정 시각: Wed, 28 Sep 2022 00:00:00 GMT
-
-## 편집자 메모
-
-오늘의 자료는 제목, 제공된 설명, 공개 저장소 메타데이터를 기준으로 정리했습니다. 이는 독립적인 기술 검증이나 성능 비교를 의미하지 않습니다. 실제 적용 전에는 공식 문서, 릴리스 노트, 라이선스와 보안 공지를 확인하세요.
-
-## 출처 및 이용 안내
-
-- 각 제목은 원문으로 연결됩니다. 본문에는 원문 전체를 복제하지 않고 짧은 설명만 포함했습니다.
-- 원문 저작권과 이용 조건은 각 제공자의 정책을 따릅니다.
-- 자동 수집 결과에는 오류나 오래된 정보가 포함될 수 있습니다.
+[Hugging Face 공식 문서 · SageMaker 추론 엔드포인트](https://huggingface.co/docs/sagemaker/inference)
