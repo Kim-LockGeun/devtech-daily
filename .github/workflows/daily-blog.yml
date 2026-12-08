@@ -1,46 +1,146 @@
 name: Daily blog
-
 on:
-  schedule:
-    - cron: "0 23 * * *" # 08:00 KST
   workflow_dispatch:
-
+    inputs:
+      test_model:
+        description: 'Run an independent AI smoke test (no publishing)'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'config/**'
+      - 'content/queue/**'
+      - 'tests/**'
+      - '.github/workflows/daily-blog.yml'
+  schedule:
+    - cron: '7 23 * * *' # 08:07 KST
+    - cron: '37 23 * * *' # 08:37 KST
+    - cron: '7 0 * * *' # 09:07 KST
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-
+  contents: read
 concurrency:
-  group: daily-blog
+  group: pages
   cancel-in-progress: false
-
 jobs:
-  collect-and-publish:
-    runs-on: ubuntu-latest
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pages: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
         with:
-          python-version: "3.12"
-
-      - name: Collect sources and create daily post
-        run: python scripts/daily_blog.py
-
-      - name: Commit generated content
+          persist-credentials: false
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate generator
+        run: python -m unittest discover -s tests -v
+      - name: Check whether model is needed
+        id: plan
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content data public
-          git diff --cached --quiet || git commit -m "chore: publish daily devtech briefing"
-          git push
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          date=$(TZ=Asia/Seoul date +%F)
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+          echo "model=$(python scripts/daily_blog.py --date "$date" --needs-model)" >> "$GITHUB_OUTPUT"
+      - name: Start local open-weight AI (no cloud API)
+        if: steps.plan.outputs.model == 'yes'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+          OLLAMA_NO_CLOUD: '1'
+        run: |
+          curl -fsSL https://ollama.com/install.sh -o /tmp/ollama-install.sh
+          sh /tmp/ollama-install.sh
+          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+            ollama serve >/tmp/devlog-ollama.log 2>&1 &
+          fi
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          ollama pull qwen3:4b-instruct-2507-q4_K_M
+      - name: Build daily post and site
+        env:
+          PUBLISH_DATE: ${{ steps.plan.outputs.date }}
+        run: python scripts/daily_blog.py --date "$PUBLISH_DATE"
+      - name: Commit generated content
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add content/posts public
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish daily developer note'
+            git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: public
-
-      - name: Deploy to GitHub Pages
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
         uses: actions/deploy-pages@v4
+  model-smoke:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.test_model))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and pull model
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+          OLLAMA_NO_CLOUD: '1'
+        run: |
+          curl -fsSL https://ollama.com/install.sh -o /tmp/ollama-install.sh
+          sh /tmp/ollama-install.sh
+          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+            ollama serve >/tmp/devlog-ollama.log 2>&1 &
+          fi
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          ollama pull qwen3:4b-instruct-2507-q4_K_M
+      - name: Test AI generation without publishing
+        run: |
+          python - <<'PY'
+          import sys, datetime as dt
+          sys.path.insert(0, 'scripts')
+          import daily_blog as blog
+          items = blog.collect(dt.datetime.now(dt.timezone.utc))
+          if not items:
+              raise SystemExit('No recent RSS items suitable for AI test')
+          for item in items[:2]:
+              try:
+                  p = blog.generate(item)
+                  print('Validated AI article:', p['title'])
+                  break
+              except Exception as ex:
+                  print('AI test attempt failed:', type(ex).__name__, str(ex)[:160])
+          else:
+              raise SystemExit('AI quality test did not pass')
+          PY

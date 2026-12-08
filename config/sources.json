@@ -1,14 +1,1 @@
-{
-  "rss": [
-    {"name":"Spring Blog","url":"https://spring.io/blog.atom","category":"JAVA · SPRING"},
-    {"name":"InfoQ","url":"https://feed.infoq.com/","category":"BACKEND"},
-    {"name":"The New Stack","url":"https://thenewstack.io/feed/","category":"BACKEND"},
-    {"name":"GitHub Blog","url":"https://github.blog/feed/","category":"GITHUB"},
-    {"name":"Hugging Face Blog","url":"https://huggingface.co/blog/feed.xml","category":"AI"}
-  ],
-  "github_searches": [
-    {"name":"Java projects","query":"language:Java stars:>100"},
-    {"name":"AI developer tools","query":"topic:ai topic:developer-tools stars:>50"}
-  ],
-  "max_items": 10
-}
+{"rss":[{"name":"Spring Blog","url":"https://spring.io/blog.atom","category":"Java"},{"name":"GitHub Blog","url":"https://github.blog/feed/","category":"GitHub"},{"name":"Hugging Face","url":"https://huggingface.co/blog/feed.xml","category":"AI"},{"name":"Cloudflare Blog","url":"https://blog.cloudflare.com/rss/","category":"Backend"},{"name":"Kubernetes Blog","url":"https://kubernetes.io/feed.xml","category":"Trend"}]}
