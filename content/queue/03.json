@@ -1,0 +1,18 @@
+{
+  "category": "Backend",
+  "title": "@Transactional을 붙였는데 왜 롤백이 안 될까?",
+  "description": "Spring의 기본 롤백 규칙과 프록시 호출 경계를 구분해서 살펴본다.",
+  "body": "서비스 메서드에 `@Transactional`을 붙였으니 예외가 발생하면 모두 롤백될 것이라고 생각하기 쉽다. 그런데 트랜잭션은 애노테이션 자체가 마법처럼 실행하는 기능이 아니다. 어떤 호출이 트랜잭션 경계에 들어왔고, 어떤 예외가 그 경계를 빠져나갔는지가 중요하다.\n\n## 예외의 종류에 따라 기본 규칙이 다르다\n\nSpring의 일반적인 기본 설정에서는 RuntimeException과 Error가 롤백 대상이다. 체크 예외는 기본적으로 롤백을 일으키지 않는다. 따라서 업무 예외를 체크 예외로 정의했다면 의도한 규칙과 설정이 일치하는지 확인해야 한다. Spring 버전이나 전역 설정에 따라 기본 동작을 변경할 수도 있다.\n\n```java\n@Transactional(rollbackFor = IOException.class)\npublic void importData() throws IOException {\n    repository.insertRecord();\n    readFile();\n}\n```\n\n이 예시는 파일을 읽는 도중 IOException이 호출 경계 밖으로 전파될 경우 롤백 규칙에 포함시키는 방법이다. 실제 파일 자체의 변경이나 외부 API 호출이 DB 트랜잭션에 의해 자동으로 되돌아가는 것은 아니다.\n\n## 같은 객체 안에서 호출하는 경우\n\n기본 프록시 방식에서 외부 호출은 프록시를 거쳐 트랜잭션 처리를 받을 수 있지만, 객체 내부에서 자기 메서드를 호출하는 경우에는 프록시를 우회한다. 그래서 트랜잭션을 새로 시작하기 위해 내부 메서드에 애노테이션을 붙이는 설계가 예상대로 동작하지 않을 수 있다. 이미 외부 메서드에서 트랜잭션이 시작된 경우라면 그 트랜잭션 안에서 작업하는 상황과도 구별해야 한다.\n\n## 예외를 잡은 뒤 정상 반환한다면\n\n트랜잭션 메서드 안에서 예외를 catch하고 정상적으로 반환하면 프록시가 그 예외를 직접 관찰하지 못한다. 다만 내부 트랜잭션이나 데이터 접근 과정에서 이미 rollback-only로 표시되었을 가능성도 있다. 무조건 커밋된다고 단정하지 말고 예외 전달 경로와 실제 DB 결과를 확인하자.\n\n이 문제를 디버깅할 때는 애노테이션을 더 붙이기 전에 호출 경로, 예외 타입, 트랜잭션 관리자의 설정을 나누어 보는 편이 빠르다.",
+  "sources": [
+    {
+      "title": "Using @Transactional",
+      "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+      "source": "Spring Framework"
+    },
+    {
+      "title": "Rolling Back a Declarative Transaction",
+      "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html",
+      "source": "Spring Framework"
+    }
+  ]
+}

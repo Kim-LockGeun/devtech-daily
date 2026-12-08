@@ -1,15 +1,31 @@
-# DEVLOG — 개발자의 기술 노트
+# DEVLOG v3 — 개발자의 기술 노트
 
-매일 오전 8시(KST), 공개 RSS와 GitHub 자료를 모아 출처 기반 개발 브리핑을 발행합니다.
+[블로그](https://kim-lockgeun.github.io/devtech-daily/) · [자동 발행 실행 기록](https://github.com/Kim-LockGeun/devtech-daily/actions)
 
-## 설치
-1. ZIP 압축을 풉니다.
-2. 저장소 최상위에 압축 안의 파일과 폴더를 업로드합니다. `.github/workflows/daily-blog.yml` 경로를 반드시 유지하세요.
-3. GitHub 저장소 Settings → Pages → Source를 `GitHub Actions`로 설정합니다.
-4. Actions → Daily blog → Run workflow로 최초 실행합니다.
+## 운영
 
-## 운영 원칙
-- 하루 한 편 자동 발행
-- 유료 AI API 미사용
-- 원문 링크와 출처 표시
-- RSS/GitHub 공개 자료를 편집하는 큐레이션 방식이며, AI가 실제 경험을 창작한 전문 칼럼은 아닙니다.
+- 한국 시간 오전 8:07 기본 실행, 오전 8:37과 9:07 보완 실행. GitHub Actions 스케줄은 지연되거나 누락될 수 있습니다.
+- 기존 날짜의 글이 있으면 중복 발행하지 않고 사이트만 다시 렌더링합니다. 기존 Markdown 원본과 이전 URL은 유지합니다.
+- 첫 신규 글은 준비된 기술 노트입니다. 이후 공개 RSS 자료를 바탕으로 Ollama의 Qwen3 4B 모델을 GitHub-hosted 표준 러너에서 실행합니다. 별도 유료 AI API 키가 필요하지 않습니다.
+- 생성 또는 품질 검사 실패 시 준비된 미사용 글을 발행합니다. 대체 글도 소진되면 실패 처리하고 기존 사이트를 유지합니다.
+- AI 자동 작성임을 표시합니다. 형식 검사는 기술 사실 검증을 대신하지 않습니다.
+- Pages Source는 GitHub Actions로 유지합니다.
+
+## 개발 및 검증
+
+Python 3.12 이상 권장. 테스트: python -m unittest discover -s tests -v
+기존 글만 렌더링: python scripts/daily_blog.py --render-only
+네트워크 없이 준비된 글 발행: python scripts/daily_blog.py --seed-only (실제 원본에 추가되므로 테스트는 임시 복사본에서 진행하세요.)
+
+main의 코드 변경은 자동 배포를 시작합니다. Actions의 Daily blog에서 Run workflow를 눌러 수동 재실행할 수도 있습니다. 모델 스모크 테스트는 운영 글을 발행하지 않고, 별도 작업에서 수행합니다.
+
+## 구조
+
+- scripts: 글 생성 엔진, CSS, JS
+- content/posts: 기존 Markdown 및 신규 JSON 글
+- content/queue: 미리 준비한 기술 노트 5편
+- config/sources.json: 공개 RSS 출처
+- public: 생성된 웹 사이트
+- tests: 중복 발행, 기존 원본 보존, 대체 글, 큐 소진 회귀 검사
+
+GitHub 공개 저장소 표준 러너와 무료 Pages를 사용하는 구성입니다. 정책/서비스 제한에 따라 운영이 지연되거나 실패할 수 있으며 유료 서비스로 자동 전환하지 않습니다.
