@@ -232,6 +232,7 @@ def shell(title,description,body, guide=False):
     guide_styles = ''
     if guide:
         guide_styles = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">'
+                        f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap&amp;text={urllib.parse.quote(title, safe="")}">'
                         f'<link rel="stylesheet" href="{asset_url("guide.css")}">')
     category_links = ''.join(f'<a href="archive.html?category={c}">{c}</a>' for c in CATEGORIES)
     menu = f'<details class="category-menu"><summary aria-label="카테고리 메뉴"><span aria-hidden="true">☰</span></summary><div class="menu-panel"><strong>카테고리</strong><a href="archive.html">전체 글</a>{category_links}<a class="mobile-about" href="about.html">블로그 소개</a></div></details>'
