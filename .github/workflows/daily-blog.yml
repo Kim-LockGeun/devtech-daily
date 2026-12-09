@@ -12,6 +12,8 @@ on:
       - 'scripts/**'
       - 'config/**'
       - 'content/queue/**'
+      - 'content/posts/**'
+      - 'public/images/**'
       - 'tests/**'
       - '.github/workflows/daily-blog.yml'
   schedule:
@@ -25,7 +27,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.test_model)
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -46,7 +50,11 @@ jobs:
         run: |
           date=$(TZ=Asia/Seoul date +%F)
           echo "date=$date" >> "$GITHUB_OUTPUT"
-          echo "model=$(python scripts/daily_blog.py --date "$date" --needs-model)" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          elif [ -z "$(git ls-remote --heads origin "refs/heads/editorial/daily-$date")" ]; then
+            echo "model=$(python scripts/daily_blog.py --date "$date" --needs-model)" >> "$GITHUB_OUTPUT"
+          fi
       - name: Start local open-weight AI (no cloud API)
         if: steps.plan.outputs.model == 'yes'
         continue-on-error: true
@@ -65,11 +73,27 @@ jobs:
             sleep 2
           done
           ollama pull qwen3:4b-instruct-2507-q4_K_M
-      - name: Build daily post and site
+      - name: Prepare unpublished drafts
+        if: steps.plan.outputs.model == 'yes'
         env:
           PUBLISH_DATE: ${{ steps.plan.outputs.date }}
-        run: python scripts/daily_blog.py --date "$PUBLISH_DATE"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/daily_blog.py --date "$PUBLISH_DATE"
+          if [ "$(python scripts/daily_blog.py --date "$PUBLISH_DATE" --needs-model)" = yes ]; then
+            echo "::error::Some categories have no draft. The next scheduled run can retry."
+            exit 1
+          fi
+          git add content/posts
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Prepare review drafts for $PUBLISH_DATE"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:refs/heads/editorial/daily-$PUBLISH_DATE"
+      - name: Render approved posts
+        if: steps.plan.outputs.publish == 'yes'
+        run: python scripts/daily_blog.py --render-only
       - name: Commit generated content
+        if: steps.plan.outputs.publish == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -81,6 +105,7 @@ jobs:
             git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:main
           fi
       - name: Trigger CODEGRAIN publication
+        if: steps.plan.outputs.publish == 'yes'
         env:
           GH_TOKEN: ${{ secrets.CODEGRAIN_PUBLISH_TOKEN }}
         run: |
@@ -90,11 +115,13 @@ jobs:
           fi
           gh workflow run publish.yml --repo codegrain-lab/codegrain-lab.github.io --ref main
       - uses: actions/upload-pages-artifact@v3
+        if: steps.plan.outputs.publish == 'yes'
         with:
           path: public
           retention-days: 1
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'yes'
     runs-on: ubuntu-24.04
     permissions:
       pages: write
