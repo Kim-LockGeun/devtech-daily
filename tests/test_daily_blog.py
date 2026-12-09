@@ -86,6 +86,17 @@ class DailyBlogTests(unittest.TestCase):
         self.assertEqual(blog.missing_categories(blog.load_posts(), date), [])
         self.assertEqual(len(list(self.posts.glob('*.json'))), 4)
 
+    def test_generated_article_rejects_unsupported_log_and_prompt_echo(self):
+        import json
+        item = dict(title='Redis', url='https://example.org/redis', source='Docs',
+                    date='2026-12-09', category='Backend', summary='a' * 400)
+        for body, error in [('로그에 `Connected to Redis`가 표시된다.', 'Log message'),
+                            ('두 시간을 나란히 놓아 보자.', 'prompt example')]:
+            response = {'message': {'content': json.dumps({'body': body})}}
+            with self.subTest(body=body), patch.object(blog, 'get', return_value=json.dumps(response)):
+                with self.assertRaisesRegex(ValueError, error):
+                    blog.generate(item)
+
     def test_model_and_fallback_stay_in_category(self):
         candidate = dict(title='topic', url='https://example.org/topic', category='AI', summary='a'*400)
         with patch.object(blog,'collect',return_value=[candidate]), patch.object(blog,'reference_topics',return_value=[]), patch.object(blog,'generate',side_effect=TimeoutError) as generate:
