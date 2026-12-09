@@ -1,0 +1,33 @@
+{
+  "category": "Backend",
+  "title": "Actuator는 정상인데 앱 포트가 막히면 어떻게 알아챌까?",
+  "description": "관리 포트를 분리한 Spring Boot 4.2에서 준비 상태를 앱 포트에서도 확인하는 방법을 살펴본다.",
+  "body": "관리 포트의 Actuator가 정상이라고 응답해도 사용자 요청을 받는 포트가 새 연결을 처리한다는 보장은 없다. 관리 포트와 앱 포트가 서로 다른 웹 인프라를 쓸 수 있어서다. 2026년 11월 19일 공개된 Spring Boot 4.2.0을 기준으로, 준비 상태를 확인하는 경로를 앱 포트에도 열어 두면 이 차이를 배포 점검에 반영할 수 있다. 기존 Actuator 기능을 4.2에서 적용하는 예다.\n\n## 따라 해보기\n\nActuator를 추가한 로컬 웹 앱을 준비한다. `server.port=8080`과 `management.server.port=8081`로 포트를 분리한다. 로컬 실행에서도 probe 그룹을 켜도록 `management.endpoint.health.probes.enabled=true`를 지정하고, `management.endpoint.health.probes.add-additional-paths=true`를 추가한다. 앱이 기동을 마치면 `curl -i localhost:8081/actuator/health/readiness`와 `curl -i localhost:8080/readyz`로 응답을 본다.\n\n## 결과 해석\n\n기본 경로를 쓰고 보안 설정이 로컬 요청을 허용한다면, 준비가 끝난 앱에서는 두 요청 모두 정상 응답이 기대된다. 똑같이 준비 상태를 보여 주더라도 첫 요청은 관리 포트, 두 번째는 사용자 트래픽이 들어오는 앱 포트에 연결한다. 두 번째만 연결에 실패하면 포트와 연결 상태를 살피고, 연결은 됐지만 접근 오류가 반환되면 경로와 보안 설정부터 확인한다.\n\n앱 포트가 응답해도 모든 기능이 정상임을 보장하지는 않는다. 기본 준비 상태에는 외부 데이터베이스 같은 의존성 점검이 자동으로 들어가지 않는다. 특히 공유 외부 서비스 장애를 프로세스 생존 조건에 넣으면 동시에 여러 앱을 재시작하게 만들 수 있으므로 준비 상태와 생존 상태를 따로 판단한다.",
+  "guide_choices": [
+    [
+      "관리 포트를 분리해 운영한다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "두 포트의 결과가 다르게 나온다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Spring Boot 4.2.0 공개 안내",
+      "url": "https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/",
+      "source": "Spring"
+    },
+    {
+      "title": "Actuator 엔드포인트와 Kubernetes 프로브",
+      "url": "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html#actuator.endpoints.kubernetes-probes",
+      "source": "Spring Boot 공식 문서"
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-10",
+  "slug": "2026-12-10-backend"
+}
