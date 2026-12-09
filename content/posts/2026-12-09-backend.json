@@ -1,21 +1,21 @@
 {
-  "title": "Redis와 Spring Boot 연동을 어떻게 해야 하나요?",
-  "description": "Spring Boot에서 Redis를 사용할 때 자동 설정이 어떻게 되는지, 그리고 어떻게 커스터마이징할 수 있는지에 대해 설명합니다. 특히 기본 설정과 연결 방법, 그리고 실제 적용 시 고려해야 할 점을 제시합니다.",
-  "body": "Spring Boot는 Redis와 연결할 때 기본적으로 Lettuce 클라이언트를 사용해 자동 설정을 제공합니다. 이 설정은 `spring-boot-starter-data-redis` 스타터를 추가하면 자동으로 적용되며, 기본적으로 `localhost:6379`에 연결하려고 시도합니다. 하지만 실제 환경에서는 이 기본 설정이 맞지 않을 수 있어, 커스터마이징이 필요합니다.\n\n## 따라 해보기\n예를 들어, 로컬에서 Redis를 실행하고 있지 않다면, `spring.data.redis.host`와 `spring.data.redis.port`를 설정해보세요. 예를 들어 `spring.data.redis.host: 'localhost'`와 `spring.data.redis.port: 6379`처럼 설정하면, 스프링이 이를 기반으로 연결을 시도합니다. 이 설정은 `application.yml` 파일에 넣을 수 있습니다.\n\n## 결과 해석\n설정 후 애플리케이션이 실행되면, Redis에 연결이 성공했는지 확인해야 합니다. 예상 결과는 `Connected to Redis` 메시지가 로그에 나타나는 것입니다. 만약 이 메시지가 없거나 오류가 발생하면, Redis 서버가 실행 중인지, 포트가 열려 있는지, 그리고 설정 값이 올바른지 확인해야 합니다. 예를 들어, 포트가 6379가 아니라 6380이라면 연결 실패가 발생할 수 있습니다.\n\n이 설정을 통해 Redis에 접근할 수 있는지 확인한 후, 다음 단계는 실제 데이터를 저장하거나 조회하는 테스트를 해보는 것입니다. 예를 들어, `StringRedisTemplate`을 사용해 키-값 쌍을 저장하고, 그 값을 다시 읽어보는 작업을 해보면, 연결이 정상인지 판단할 수 있습니다. 만약 읽어올 때 오류가 발생하면, 연결이 성공했지만 데이터 접근이 실패했을 가능성도 있습니다. 이 경우, Redis 서버의 상태나 키의 존재 여부를 다시 점검해야 합니다.\n\n이렇게 하면, Spring Boot가 Redis와 어떻게 연결되는지, 그리고 실무에서 어떤 문제를 겪을 수 있는지에 대한 실질적인 인사이트를 얻을 수 있습니다. 어디서 기다린 걸까? 두 시간을 나란히 놓아 보자.",
+  "title": "Spring Boot가 Redis에 연결됐는지 어떻게 확인할까?",
+  "description": "앱이 실행된 뒤 Redis에 연습용 값을 쓰고 다시 읽어 보자. 어느 단계에서 실패하는지 보면 다음에 확인할 곳도 달라진다.",
+  "body": "스프링 앱을 켰는데 Redis 연결 메시지가 눈에 띄지 않는다. 연결이 된 걸까? 앱이 실제로 사용할 경로를 한 번 따라가 보자. 작은 문자열 하나를 보내고 같은 키로 다시 읽으면 양쪽을 함께 확인할 수 있다.\n\n## 따라 해보기\n\nDocker와 Spring Boot 3.x 앱을 같은 PC에서 실행하는 예다. 비어 있는 로컬 포트 6380을 골라 Redis 컨테이너의 6379번 포트로 연결한다.\n\n```bash\ndocker run --rm -d --name codegrain-redis -p 127.0.0.1:6380:6379 redis:7-alpine\ndocker exec codegrain-redis redis-cli ping\n```\n\n두 번째 명령에서 기대하는 응답은 `PONG`이다. 여기까지는 컨테이너 안에서 Redis가 명령을 받았다는 뜻이다. 다음으로 앱에 Gradle 의존성 `implementation(\"org.springframework.boot:spring-boot-starter-data-redis\")`을 추가하고 application.properties에 아래 두 줄을 적는다.\n\n```properties\nspring.data.redis.host=127.0.0.1\nspring.data.redis.port=6380\n```\n\n## 결과 해석\n\n아래 코드를 앱의 설정 클래스에 넣고 필요한 타입을 import한 뒤 로컬에서 실행한다. 키는 실행할 때마다 새로 만들고 1분 뒤에 만료되도록 한다.\n\n```java\n@Bean\nApplicationRunner redisCheck(StringRedisTemplate redis) {\n    return args -> {\n        String key = \"codegrain:check:\" + UUID.randomUUID();\n        redis.opsForValue().set(key, \"hello\", Duration.ofMinutes(1));\n        System.out.println(redis.opsForValue().get(key));\n    };\n}\n```\n\n여기서 쓰는 타입은 `org.springframework.context.annotation.Bean`, `org.springframework.boot.ApplicationRunner`, `org.springframework.data.redis.core.StringRedisTemplate`, `java.util.UUID`, `java.time.Duration`이다. 콘솔에 hello가 찍히면 이 앱이 방금 쓴 값을 같은 연결 설정으로 읽었다는 뜻이다.\n\n컨테이너에서는 PONG이 왔는데 앱에서는 연결이 거절됐다면? 앱이 읽은 설정의 포트와 `docker port codegrain-redis`의 호스트 포트를 비교해 보자. 앱도 컨테이너에서 실행하면 127.0.0.1이 가리키는 곳부터 달라진다. 실습을 마치면 설정 클래스의 확인용 메서드를 제거하고 `docker stop codegrain-redis`로 컨테이너를 정리한다.",
   "guide_choices": [
     [
-      "로컬에서 Redis 서버가 실행 중이지 않거나, 포트가 6379가 아닌 다른 값으로 설정되어 있을 때",
-      "따라 해보기",
+      "Redis를 처음 띄운다",
+      "서버 응답 확인",
       "따라 해보기"
     ],
     [
-      "연결이 실패하고 로그에 오류 메시지가 나타나는 경우",
-      "결과 해석",
+      "앱에서 연결되는지 궁금하다",
+      "값을 쓰고 읽기",
       "결과 해석"
     ]
   ],
   "category": "Backend",
-  "mode": "AI 기반 자료 노트",
+  "mode": "편집 기술 노트",
   "sources": [
     {
       "title": "nosql.adoc",
