@@ -116,10 +116,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check whether AI generation changed
+        id: smoke-plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=$(python3 scripts/model_smoke_changed.py "$BEFORE" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.smoke-plan.outputs.run == 'true'
         with:
           python-version: '3.12'
       - name: Install and pull model
+        if: steps.smoke-plan.outputs.run == 'true'
         env:
           OLLAMA_HOST: 127.0.0.1:11434
           OLLAMA_NO_CLOUD: '1'
@@ -135,6 +149,7 @@ jobs:
           done
           ollama pull qwen3:4b-instruct-2507-q4_K_M
       - name: Test AI generation without publishing
+        if: steps.smoke-plan.outputs.run == 'true'
         run: |
           python - <<'PY'
           import sys, datetime as dt
