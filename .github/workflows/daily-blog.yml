@@ -17,9 +17,9 @@ on:
       - 'tests/**'
       - '.github/workflows/daily-blog.yml'
   schedule:
-    - cron: '7 23 * * *' # 08:07 KST
-    - cron: '37 23 * * *' # 08:37 KST
-    - cron: '7 0 * * *' # 09:07 KST
+    - cron: '37 20 * * *' # 05:37 KST
+    - cron: '7 21 * * *' # 06:07 KST
+    - cron: '37 21 * * *' # 06:37 KST
 permissions:
   contents: read
 concurrency:
