@@ -234,16 +234,15 @@ def asset_url(name):
     digest = hashlib.sha256((ROOT/'scripts'/name).read_bytes()).hexdigest()[:12]
     return f'{name}?v={digest}'
 
-def shell(title,description,body, guide=False):
-    guide_styles = ''
-    if guide:
-        guide_styles = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">'
-                        f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap&amp;text={urllib.parse.quote(title, safe="")}">'
-                        f'<link rel="stylesheet" href="{asset_url("guide.css")}">')
+def shell(title,description,body):
+    font_styles = (
+        '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">'
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap">'
+    )
     category_links = ''.join(f'<a href="archive.html?category={c}">{c}</a>' for c in CATEGORIES)
     menu = f'<details class="category-menu"><summary aria-label="카테고리 메뉴"><span aria-hidden="true">☰</span></summary><div class="menu-panel"><strong>카테고리</strong><a href="archive.html">전체 글</a>{category_links}<a class="mobile-about" href="about.html">블로그 소개</a></div></details>'
 
-    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="{asset_url('style.css')}">{guide_styles}<script src="{asset_url('site.js')}" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><span class="brand">CODEGRAIN<span class="accent">.</span></span><span>매일 네 분야의 기술 노트 · <a href="about.html">편집 원칙</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
+    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="{asset_url('style.css')}">{font_styles}<link rel="stylesheet" href="{asset_url('guide.css')}"><script src="{asset_url('site.js')}" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><span class="brand">CODEGRAIN<span class="accent">.</span></span><span>매일 네 분야의 기술 노트 · <a href="about.html">편집 원칙</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
 def render(posts):
     if not posts: raise SystemExit('No posts to render')
     PUBLIC.mkdir(exist_ok=True)
@@ -282,7 +281,7 @@ def render(posts):
         )
         if related:
             content += '<section class="listing"><h2>함께 읽으면 좋은 글</h2><div class="post-grid">' + ''.join(card(x) for x in related[:2]) + '</div></section>'
-        write(PUBLIC/slug(p),shell(p['title'],p['description'],content, guide=True))
+        write(PUBLIC/slug(p),shell(p['title'],p['description'],content))
     write(PUBLIC/'about.html',shell('소개','CODEGRAIN 편집 원칙','<div class="article-head"><div class="eyebrow">ABOUT</div><h1>매일 조금씩, 더 깊게.</h1><p>개발 기술을 이해하기 위한 작은 기록 공간.</p></div><article class="prose"><h2>무엇을 기록하나요?</h2><p>AI, Git, Backend, Frontend 네 분야의 변화. 한 편에 한 가지 주제를 중심으로 설명합니다.</p><h2>어떻게 작성하나요?</h2><p>공개 자료를 수집한 뒤 공개 AI 모델로 한국어 노트를 생성하거나, 사전에 준비한 기술 학습 글을 발행합니다. 출처를 남기고 작성 방식을 표시합니다. 형식 검사만으로 사실성을 보장하지는 않으며 가상의 실무 경험을 의도적으로 쓰지 않습니다.</p><h2>발행 원칙</h2><p>한국 시간 기준으로 매일 분야별 한 편씩 발행합니다. 자료가 부족한 분야는 다음 실행에서 다시 시도합니다.</p></article>'))
     base='https://kim-lockgeun.github.io/devtech-daily/'
     rss=''.join(f'<item><title>{e(p["title"])}</title><link>{base}{slug(p)}</link><guid>{base}{slug(p)}</guid><description>{e(p["description"])}</description></item>' for p in posts[:30]); write(PUBLIC/'feed.xml',f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>CODEGRAIN</title><link>{base}</link><description>개발 기술 노트</description>{rss}</channel></rss>')
