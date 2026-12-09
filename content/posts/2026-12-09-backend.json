@@ -1,0 +1,29 @@
+{
+  "title": "Redis와 Spring Boot 연동을 어떻게 해야 하나요?",
+  "description": "Spring Boot에서 Redis를 사용할 때 자동 설정이 어떻게 되는지, 그리고 어떻게 커스터마이징할 수 있는지에 대해 설명합니다. 특히 기본 설정과 연결 방법, 그리고 실제 적용 시 고려해야 할 점을 제시합니다.",
+  "body": "Spring Boot는 Redis와 연결할 때 기본적으로 Lettuce 클라이언트를 사용해 자동 설정을 제공합니다. 이 설정은 `spring-boot-starter-data-redis` 스타터를 추가하면 자동으로 적용되며, 기본적으로 `localhost:6379`에 연결하려고 시도합니다. 하지만 실제 환경에서는 이 기본 설정이 맞지 않을 수 있어, 커스터마이징이 필요합니다.\n\n## 따라 해보기\n예를 들어, 로컬에서 Redis를 실행하고 있지 않다면, `spring.data.redis.host`와 `spring.data.redis.port`를 설정해보세요. 예를 들어 `spring.data.redis.host: 'localhost'`와 `spring.data.redis.port: 6379`처럼 설정하면, 스프링이 이를 기반으로 연결을 시도합니다. 이 설정은 `application.yml` 파일에 넣을 수 있습니다.\n\n## 결과 해석\n설정 후 애플리케이션이 실행되면, Redis에 연결이 성공했는지 확인해야 합니다. 예상 결과는 `Connected to Redis` 메시지가 로그에 나타나는 것입니다. 만약 이 메시지가 없거나 오류가 발생하면, Redis 서버가 실행 중인지, 포트가 열려 있는지, 그리고 설정 값이 올바른지 확인해야 합니다. 예를 들어, 포트가 6379가 아니라 6380이라면 연결 실패가 발생할 수 있습니다.\n\n이 설정을 통해 Redis에 접근할 수 있는지 확인한 후, 다음 단계는 실제 데이터를 저장하거나 조회하는 테스트를 해보는 것입니다. 예를 들어, `StringRedisTemplate`을 사용해 키-값 쌍을 저장하고, 그 값을 다시 읽어보는 작업을 해보면, 연결이 정상인지 판단할 수 있습니다. 만약 읽어올 때 오류가 발생하면, 연결이 성공했지만 데이터 접근이 실패했을 가능성도 있습니다. 이 경우, Redis 서버의 상태나 키의 존재 여부를 다시 점검해야 합니다.\n\n이렇게 하면, Spring Boot가 Redis와 어떻게 연결되는지, 그리고 실무에서 어떤 문제를 겪을 수 있는지에 대한 실질적인 인사이트를 얻을 수 있습니다. 어디서 기다린 걸까? 두 시간을 나란히 놓아 보자.",
+  "guide_choices": [
+    [
+      "로컬에서 Redis 서버가 실행 중이지 않거나, 포트가 6379가 아닌 다른 값으로 설정되어 있을 때",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "연결이 실패하고 로그에 오류 메시지가 나타나는 경우",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "category": "Backend",
+  "mode": "AI 기반 자료 노트",
+  "sources": [
+    {
+      "title": "nosql.adoc",
+      "url": "https://docs.spring.io/spring-boot/reference/data/nosql.html",
+      "source": "Spring Boot",
+      "date": ""
+    }
+  ],
+  "date": "2026-12-09",
+  "slug": "2026-12-09-backend"
+}
