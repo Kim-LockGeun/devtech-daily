@@ -80,6 +80,15 @@ jobs:
             git commit -m 'Publish daily developer note'
             git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:main
           fi
+      - name: Trigger CODEGRAIN publication
+        env:
+          GH_TOKEN: ${{ secrets.CODEGRAIN_PUBLISH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::CODEGRAIN_PUBLISH_TOKEN is not configured. Scheduled and manual publication remain available."
+            exit 0
+          fi
+          gh workflow run publish.yml --repo codegrain-lab/codegrain-lab.github.io --ref main
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
