@@ -1,0 +1,26 @@
+.guide {
+  max-width: 740px;
+  margin: 36px auto 64px;
+  font-family: "Pretendard Variable", system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.guide h1 { font-size: clamp(32px, 5vw, 52px); letter-spacing: -.045em; line-height: 1.18; margin: 16px 0; }
+.guide .intro { font-size: 1.13rem; line-height: 1.7; margin: 0 0 24px; }
+.guide .choices { background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 8px; padding: 18px 22px; }
+.guide .choices h2 { margin: 0 0 12px; font-size: 1.17rem; }
+.guide table { width: 100%; border-collapse: collapse; text-align: left; font-size: 1rem; line-height: 1.55; }
+.guide th, .guide td { vertical-align: top; padding: 10px 5px; }
+.guide th { color: var(--muted); font-size: .84rem; }
+.guide tr + tr, .guide tbody { border-top: 1px solid var(--line); }
+.guide td a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.guide details { margin: 16px 0 30px; border-bottom: 1px solid var(--line); }
+.guide summary { cursor: pointer; padding: 12px 0; font-weight: 650; }
+.guide .prose { max-width: 100%; line-height: 1.85; }
+.guide .prose h2 { font-size: clamp(22px, 4vw, 30px); line-height: 1.35; }
+.guide .prose pre { max-width: 100%; }
+@media (max-width: 600px) {
+  .guide { margin-top: 18px; }
+  .guide .choices { padding: 14px; }
+  .guide table { font-size: .95rem; }
+}
