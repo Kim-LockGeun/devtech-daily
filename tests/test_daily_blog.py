@@ -84,6 +84,9 @@ class DailyBlogTests(unittest.TestCase):
         home = (self.public/'index.html').read_text()
         self.assertIn('현업에서 직접 겪은 문제', home)
         self.assertIn('class="category-summary findev-summary"', home)
+        self.assertIn('class="pagination"', home)
+        self.assertIn('class="pagination"', archive)
+        self.assertEqual(home.count('class="post-card"'), len(blog.load_posts()) - 1)
 
     def test_partial_day_retries_only_missing_category(self):
         frontend = self.posts.parent/'queue/06.json'
