@@ -16,6 +16,8 @@ const search = document.querySelector('#search');
 function apply() {
   const requested = new URL(location.href).searchParams.get('category');
   const category = buttons.some(b => b.dataset.filter === requested) ? requested : 'all';
+  const findevIntro = document.querySelector('#findev-intro');
+  if (findevIntro) findevIntro.hidden = category !== 'FinDev';
   const query = search.value.trim().toLowerCase();
   let visible = 0;
   for (const card of cards) {
