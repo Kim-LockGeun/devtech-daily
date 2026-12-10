@@ -56,6 +56,8 @@ class DailyBlogTests(unittest.TestCase):
         blog.render(blog.load_posts())
         page = (self.public/'index.html').read_text(encoding='utf-8')
         self.assertIn('CODEGRAIN', page)
+        self.assertIn('6년차 금융권 웹 개발자', page)
+        self.assertIn('현업에서 배우고, 코드로 기록합니다.', page)
         self.assertIn('href="favicon.svg"', page)
         self.assertTrue((self.public/'favicon.svg').exists())
         self.assertIn('<title>CODEGRAIN</title>', (self.public/'feed.xml').read_text(encoding='utf-8'))
