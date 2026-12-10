@@ -3,7 +3,7 @@ import argparse, concurrent.futures, datetime as dt, email.utils, hashlib, html,
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 POSTS=ROOT/'content/posts'; QUEUE=ROOT/'content/queue'; PUBLIC=ROOT/'public'
-KST=dt.timezone(dt.timedelta(hours=9)); CATEGORIES=['AI', 'Git', 'Backend', 'Frontend']
+KST=dt.timezone(dt.timedelta(hours=9)); DAILY_DRAFT_CATEGORIES=['AI', 'Git', 'Backend', 'Frontend']; CATEGORIES=['FinDev', *DAILY_DRAFT_CATEGORIES]
 MODEL='qwen3:4b-instruct-2507-q4_K_M'
 def clean(s): return re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]*>',' ',str(s or '')))).strip()
 def e(s): return html.escape(str(s),quote=True)
@@ -106,10 +106,10 @@ def load_posts():
         category = fields.get('category', 'Backend')
         description = fields.get('description', '이전 버전에 발행된 개발 기술 브리핑').strip('"')
         out.append(dict(date=date,title=title,description=description,body=body,category=category if category in CATEGORIES else 'Backend',mode='편집 기술 노트' if fields.get('format') == 'tutorial' else '이전 브리핑',sources=[],guide_choices=json.loads(fields.get("guide_choices", "[]")),slug=path.stem))
-    return sorted(out,key=lambda p:(p['date'], p['slug'].endswith('-note'), p['slug'] == p['date'], p['slug']),reverse=True)
+    return sorted(out,key=lambda p:(p['date'], p['category'] == 'FinDev', p['slug'].endswith('-note'), p['slug'] == p['date'], p['slug']),reverse=True)
 def missing_categories(posts, date):
     present = {p['category'] for p in posts if p['date'] == date}
-    return [category for category in CATEGORIES if category not in present]
+    return [category for category in DAILY_DRAFT_CATEGORIES if category not in present]
 
 def git_manuals(used):
     # Git releases are infrequent. Its command manuals also supply evergreen topics.
@@ -251,7 +251,7 @@ def shell(title,description,body):
     category_links = ''.join(f'<a href="archive.html?category={c}">{c}</a>' for c in CATEGORIES)
     menu = f'<details class="category-menu"><summary aria-label="카테고리 메뉴"><span aria-hidden="true">☰</span></summary><div class="menu-panel"><strong>카테고리</strong><a href="archive.html">전체 글</a>{category_links}<a class="mobile-about" href="about.html">블로그 소개</a></div></details>'
 
-    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="{asset_url('style.css')}">{font_styles}<link rel="stylesheet" href="{asset_url('guide.css')}"><script src="{asset_url('site.js')}" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><span class="brand">CODEGRAIN<span class="accent">.</span></span><span>매일 네 분야의 기술 노트 · <a href="about.html">편집 원칙</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
+    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="{asset_url('style.css')}">{font_styles}<link rel="stylesheet" href="{asset_url('guide.css')}"><script src="{asset_url('site.js')}" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><span class="brand">CODEGRAIN<span class="accent">.</span></span><span>매일 다섯 분야의 기술 노트 · <a href="about.html">편집 원칙</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
 def render(posts):
     if not posts: raise SystemExit('No posts to render')
     PUBLIC.mkdir(exist_ok=True)
@@ -259,14 +259,14 @@ def render(posts):
     p=posts[0]; cats=''.join(f'<button type="button" data-filter="{c}">{c}</button>' for c in CATEGORIES)
     search='<div class="filters"><div class="tabs" aria-label="카테고리"><button type="button" data-filter="all" aria-pressed="true">전체</button>'+cats+'</div><input id="search" type="search" aria-label="글 검색" placeholder="제목 또는 내용 검색"></div><p id="no-results" hidden>검색 결과가 없어요.</p>'
     cards=''.join(card(x) for x in posts)
-    hero=f'<section class="hero"><div><div class="eyebrow"><span class="dot"></span> THE DEVELOPER’S NOTEBOOK</div><h1>코드 너머의<br>작은 <em>발견.</em></h1><p>AI와 Git, 백엔드와 프론트엔드까지. 무엇이 달라졌는지, 그리고 왜 중요한지 차근차근 기록합니다.</p></div><div class="hero-art" aria-hidden="true"><div class="terminal"><div class="term-top">● ● ● <span>developer.note</span></div><pre><span>// keep learning</span>\n<span class="accent">while</span> (curious) {{\n    read();\n    question();\n    build();\n}}</pre></div><div class="art-caption">01 / KEEP LEARNING</div></div></section>'
+    hero=f'<section class="hero"><div><div class="eyebrow"><span class="dot"></span> THE DEVELOPER’S NOTEBOOK</div><h1>코드 너머의<br>작은 <em>발견.</em></h1><p>금융권 개발자의 실무 개발기부터 AI, Git, 백엔드와 프론트엔드까지. 무엇이 달라졌는지, 그리고 왜 중요한지 차근차근 기록합니다.</p></div><div class="hero-art" aria-hidden="true"><div class="terminal"><div class="term-top">● ● ● <span>developer.note</span></div><pre><span>// keep learning</span>\n<span class="accent">while</span> (curious) {{\n    read();\n    question();\n    build();\n}}</pre></div><div class="art-caption">01 / KEEP LEARNING</div></div></section>'
     featured=f'<section class="featured"><div class="eyebrow">LATEST NOTE / {e(p["date"])}</div><div class="feature-row"><div><span class="tag">{e(p["category"])}</span><h2><a href="{slug(p)}">{e(p["title"])}</a></h2><p>{e(p["description"])}</p></div><a class="feature-link" href="{slug(p)}">글 읽기 ↗</a></div></section>'
-    write(PUBLIC/'index.html',shell('개발자의 기술 노트','AI, Git, Backend, Frontend 개발 기술 노트',hero+featured+'<section class="listing"><div class="section-head"><h2>지난 글</h2><a href="archive.html">전체 '+str(len(posts))+'편 →</a></div>'+'<div class="post-grid">'+''.join(card(x) for x in posts[1:13])+'</div></section>'))
+    write(PUBLIC/'index.html',shell('개발자의 기술 노트','FinDev, AI, Git, Backend, Frontend 개발 기술 노트',hero+featured+'<section class="listing"><div class="section-head"><h2>지난 글</h2><a href="archive.html">전체 '+str(len(posts))+'편 →</a></div>'+'<div class="post-grid">'+''.join(card(x) for x in posts[1:13])+'</div></section>'))
     write(PUBLIC/'archive.html',shell('아카이브','모든 기술 노트','<section class="listing"><div class="eyebrow">THE ARCHIVE</div><h1>모든 기록.</h1><p>지금까지 쌓인 '+str(len(posts))+'편의 기술 노트.</p>'+search+'<div class="post-grid">'+cards+'</div></section>'))
     for p in posts:
         body,toc=markdown(p['body']); related=[x for x in posts if x['slug']!=p['slug']]; related.sort(key=lambda x:x['category']==p['category'],reverse=True)
         links=''.join(f'<li><a href="{e(s["url"])}" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s.get("source","공식 문서"))} {e(s.get("date",""))}</small></li>' for s in p.get('sources',[]))
-        disclosure={'AI 기반 자료 노트':'공개 자료를 바탕으로 공개 AI 모델이 자동 작성한 글입니다. 자동 형식 검사를 통과했지만 기술 사실은 원문을 확인하세요.','편집 기술 노트':'ChatGPT로 미리 작성한 학습용 기술 글입니다. 예제는 설명용이며 실제 운영 경험을 주장하지 않습니다.','이전 브리핑':'이전 버전에서 자동 편집한 글입니다.'}.get(p['mode'],'공개 자료 기반 기술 노트입니다.')
+        disclosure={'AI 기반 자료 노트':'공개 자료를 바탕으로 공개 AI 모델이 자동 작성한 글입니다. 자동 형식 검사를 통과했지만 기술 사실은 원문을 확인하세요.','편집 기술 노트':'ChatGPT로 미리 작성한 학습용 기술 글입니다. 예제는 설명용이며 실제 운영 경험을 주장하지 않습니다.','실무 경험 기반 기술 노트':'실무 경험에서 얻은 문제를 일반화하고 AI로 편집한 글입니다. 예제와 데이터는 공개용으로 재구성했습니다.','이전 브리핑':'이전 버전에서 자동 편집한 글입니다.'}.get(p['mode'],'공개 자료 기반 기술 노트입니다.')
         t=''.join(f'<li><a href="#{ident}">{e(label)}</a></li>' for ident,label in toc)
         sections = {label: ident for ident, label in toc}
         choices = p.get('guide_choices') or [
@@ -291,7 +291,7 @@ def render(posts):
         if related:
             content += '<section class="listing"><h2>함께 읽으면 좋은 글</h2><div class="post-grid">' + ''.join(card(x) for x in related[:2]) + '</div></section>'
         write(PUBLIC/slug(p),shell(p['title'],p['description'],content))
-    write(PUBLIC/'about.html',shell('소개','CODEGRAIN 편집 원칙','<div class="article-head"><div class="eyebrow">ABOUT</div><h1>매일 조금씩, 더 깊게.</h1><p>개발 기술을 이해하기 위한 작은 기록 공간.</p></div><article class="prose"><h2>무엇을 기록하나요?</h2><p>AI, Git, Backend, Frontend 네 분야의 변화. 한 편에 한 가지 주제를 중심으로 설명합니다.</p><h2>어떻게 작성하나요?</h2><p>공개 자료를 수집한 뒤 공개 AI 모델로 한국어 노트를 생성하거나, 사전에 준비한 기술 학습 글을 발행합니다. 출처를 남기고 작성 방식을 표시합니다. 형식 검사만으로 사실성을 보장하지는 않으며 가상의 실무 경험을 의도적으로 쓰지 않습니다.</p><h2>발행 원칙</h2><p>한국 시간 기준으로 매일 분야별 한 편씩 발행합니다. 자료가 부족한 분야는 다음 실행에서 다시 시도합니다.</p></article>'))
+    write(PUBLIC/'about.html',shell('소개','CODEGRAIN 편집 원칙','<div class="article-head"><div class="eyebrow">ABOUT</div><h1>매일 조금씩, 더 깊게.</h1><p>개발 기술을 이해하기 위한 작은 기록 공간.</p></div><article class="prose"><h2>무엇을 기록하나요?</h2><p>FinDev는 금융권 개발자의 실무 개발기를 익명화한 기술 노트입니다. AI, Git, Backend, Frontend에서는 기술의 변화를 다룹니다. 한 편에 한 가지 주제를 중심으로 설명합니다.</p><h2>어떻게 작성하나요?</h2><p>공개 자료를 수집한 뒤 공개 AI 모델로 한국어 노트를 생성하거나, 사전에 준비한 기술 학습 글을 발행합니다. 출처를 남기고 작성 방식을 표시합니다. 형식 검사만으로 사실성을 보장하지는 않으며 가상의 실무 경험을 의도적으로 쓰지 않습니다.</p><h2>발행 원칙</h2><p>한국 시간 기준으로 매일 분야별 한 편씩 발행합니다. 자료가 부족한 분야는 다음 실행에서 다시 시도합니다.</p></article>'))
     base='https://kim-lockgeun.github.io/devtech-daily/'
     rss=''.join(f'<item><title>{e(p["title"])}</title><link>{base}{slug(p)}</link><guid>{base}{slug(p)}</guid><description>{e(p["description"])}</description></item>' for p in posts[:30]); write(PUBLIC/'feed.xml',f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>CODEGRAIN</title><link>{base}</link><description>개발 기술 노트</description>{rss}</channel></rss>')
     write(PUBLIC/' .nojekyll'.strip(),'')
