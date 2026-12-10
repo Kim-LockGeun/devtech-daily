@@ -78,6 +78,10 @@ class DailyBlogTests(unittest.TestCase):
         blog.render(blog.load_posts())
         archive = (self.public/'archive.html').read_text()
         self.assertLess(archive.index('data-filter="FinDev"'), archive.index('data-filter="AI"'))
+        self.assertIn('id="findev-intro"', archive)
+        home = (self.public/'index.html').read_text()
+        self.assertIn('현업에서 직접 겪은 문제', home)
+        self.assertIn('class="category-summary findev-summary"', home)
 
     def test_partial_day_retries_only_missing_category(self):
         frontend = self.posts.parent/'queue/06.json'

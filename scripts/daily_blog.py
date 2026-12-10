@@ -260,9 +260,21 @@ def render(posts):
     search='<div class="filters"><div class="tabs" aria-label="카테고리"><button type="button" data-filter="all" aria-pressed="true">전체</button>'+cats+'</div><input id="search" type="search" aria-label="글 검색" placeholder="제목 또는 내용 검색"></div><p id="no-results" hidden>검색 결과가 없어요.</p>'
     cards=''.join(card(x) for x in posts)
     hero=f'<section class="hero"><div><div class="eyebrow"><span class="dot"></span> THE DEVELOPER’S NOTEBOOK</div><h1>코드 너머의<br>작은 <em>발견.</em></h1><p>금융권 개발자의 실무 개발기부터 AI, Git, 백엔드와 프론트엔드까지. 무엇이 달라졌는지, 그리고 왜 중요한지 차근차근 기록합니다.</p></div><div class="hero-art" aria-hidden="true"><div class="terminal"><div class="term-top">● ● ● <span>developer.note</span></div><pre><span>// keep learning</span>\n<span class="accent">while</span> (curious) {{\n    read();\n    question();\n    build();\n}}</pre></div><div class="art-caption">01 / KEEP LEARNING</div></div></section>'
+    category_descriptions = {
+        'FinDev': '금융권 웹 개발자인 내가 현업에서 직접 겪은 문제와 해결 과정을 기록한다.',
+        'AI': 'AI 모델과 개발 도구의 변화, 실무 활용법.',
+        'Git': 'Git과 GitHub를 활용한 협업과 버전 관리.',
+        'Backend': 'Java, 서버, API와 데이터 처리.',
+        'Frontend': '웹 화면, 브라우저와 사용자 경험.',
+    }
+    category_overview = '<section class="category-overview"><h2>카테고리</h2><div class="category-grid">' + ''.join(
+        f'<a class="category-summary{" findev-summary" if c == "FinDev" else ""}" href="archive.html?category={c}"><strong>{e(c)}</strong><span>{e(category_descriptions[c])}</span></a>'
+        for c in CATEGORIES
+    ) + '</div></section>'
+    findev_intro = '<section id="findev-intro" class="findev-intro" hidden><h2>금융권 개발자의 실무 개발기</h2><p>현업에서 직접 겪은 오류, 개발 과정의 고민, 성능 개선과 유지보수 경험을 기록한다. 실제 경험을 바탕으로 문제의 원인과 해결 과정을 풀어내고, 공개용으로 재구성한 예제로 이해를 돕는다.</p><p class="findev-note">회사와 고객을 식별할 수 있는 정보는 익명화했으며, 예제와 데이터는 공개용으로 재구성했다. AI는 기술 조사와 글의 편집을 돕는다.</p></section>'
     featured=f'<section class="featured"><div class="eyebrow">LATEST NOTE / {e(p["date"])}</div><div class="feature-row"><div><span class="tag">{e(p["category"])}</span><h2><a href="{slug(p)}">{e(p["title"])}</a></h2><p>{e(p["description"])}</p></div><a class="feature-link" href="{slug(p)}">글 읽기 ↗</a></div></section>'
-    write(PUBLIC/'index.html',shell('개발자의 기술 노트','FinDev, AI, Git, Backend, Frontend 개발 기술 노트',hero+featured+'<section class="listing"><div class="section-head"><h2>지난 글</h2><a href="archive.html">전체 '+str(len(posts))+'편 →</a></div>'+'<div class="post-grid">'+''.join(card(x) for x in posts[1:13])+'</div></section>'))
-    write(PUBLIC/'archive.html',shell('아카이브','모든 기술 노트','<section class="listing"><div class="eyebrow">THE ARCHIVE</div><h1>모든 기록.</h1><p>지금까지 쌓인 '+str(len(posts))+'편의 기술 노트.</p>'+search+'<div class="post-grid">'+cards+'</div></section>'))
+    write(PUBLIC/'index.html',shell('개발자의 기술 노트','FinDev, AI, Git, Backend, Frontend 개발 기술 노트',hero+category_overview+featured+'<section class="listing"><div class="section-head"><h2>지난 글</h2><a href="archive.html">전체 '+str(len(posts))+'편 →</a></div>'+'<div class="post-grid">'+''.join(card(x) for x in posts[1:13])+'</div></section>'))
+    write(PUBLIC/'archive.html',shell('아카이브','모든 기술 노트','<section class="listing"><div class="eyebrow">THE ARCHIVE</div><h1>모든 기록.</h1><p>지금까지 쌓인 '+str(len(posts))+'편의 기술 노트.</p>'+search+findev_intro+'<div class="post-grid">'+cards+'</div></section>'))
     for p in posts:
         body,toc=markdown(p['body']); related=[x for x in posts if x['slug']!=p['slug']]; related.sort(key=lambda x:x['category']==p['category'],reverse=True)
         links=''.join(f'<li><a href="{e(s["url"])}" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s.get("source","공식 문서"))} {e(s.get("date",""))}</small></li>' for s in p.get('sources',[]))
@@ -278,10 +290,11 @@ def render(posts):
             f'<tr><td>{e(situation)}</td><td><a href="#{sections[section]}">{e(action)}</a></td></tr>'
             for situation, action, section in choices if section in sections
         )
+        experience_byline = ('<p class="experience-byline">금융권 웹 개발자의 실제 업무 경험을 바탕으로 작성한 글</p>' if p['category'] == 'FinDev' else '')
         content = (
             '<a class="back" href="archive.html">← 전체 기록</a><article class="guide">'
             f'<div class="meta"><span class="tag">{e(p["category"])}</span> · {e(p["date"])} · {minutes(p)}분 읽기</div>'
-            f'<h1>{e(p["title"])}</h1><p class="intro">{e(p["description"])}</p>'
+            f'<h1>{e(p["title"])}</h1><p class="intro">{e(p["description"])}</p>' + experience_byline
             + ('<section class="choices"><h2>내 상황에서 어디부터 볼까?</h2>'
             f'<table><thead><tr><th scope="col">현재 상황</th><th scope="col">바로 읽기</th></tr></thead><tbody>{rows}</tbody></table></section>' if rows else '') +
             f'<details><summary>글 목차</summary><ol>{t}</ol></details><div class="prose">{body}'
