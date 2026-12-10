@@ -64,13 +64,20 @@ class DailyBlogTests(unittest.TestCase):
         date = '2026-12-09'
         blog.publish(date, seed_only=True)
         today = [p for p in blog.load_posts() if p['date'] == date]
-        self.assertCountEqual([p['category'] for p in today], blog.CATEGORIES)
+        self.assertCountEqual([p['category'] for p in today], blog.DAILY_DRAFT_CATEGORIES)
         snapshot = {p.name: p.read_bytes() for p in self.posts.glob('*.json')}
         blog.publish(date, seed_only=True)
         self.assertEqual(snapshot, {p.name: p.read_bytes() for p in self.posts.glob('*.json')})
         blog.render(blog.load_posts())
         for post in today:
             self.assertTrue((self.public/blog.slug(post)).exists())
+
+    def test_findev_is_first_and_does_not_block_draft_generation(self):
+        self.assertEqual(blog.CATEGORIES[0], 'FinDev')
+        self.assertNotIn('FinDev', blog.missing_categories([], '2026-12-10'))
+        blog.render(blog.load_posts())
+        archive = (self.public/'archive.html').read_text()
+        self.assertLess(archive.index('data-filter="FinDev"'), archive.index('data-filter="AI"'))
 
     def test_partial_day_retries_only_missing_category(self):
         frontend = self.posts.parent/'queue/06.json'
