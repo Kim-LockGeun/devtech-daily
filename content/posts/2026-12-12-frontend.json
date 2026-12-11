@@ -1,0 +1,35 @@
+{
+  "category": "Frontend",
+  "title": "태그 목록의 마지막 줄에 하나만 남는 배치를 줄일 수 있을까?",
+  "description": "Chrome 150부터 제공되는 flex-wrap: balance를 기존 wrap과 비교하고 지원하지 않는 브라우저의 대체 동작을 살펴본다.",
+  "body": "상품 필터에서 카테고리 태그를 화면 너비에 맞춰 여러 줄로 배치한다고 하자. 한 줄에 세 개씩 채우다 보면 마지막 줄에는 태그 하나만 남아 위쪽에 치우친 모양이 될 수 있다. CSS의 기본 flex-wrap은 공간에 맞춰 항목을 다음 줄로 넘기지만 마지막 줄을 균형 있게 배분하려는 목적은 없다. Google이 2026년 12월 8일 공개한 CSS Wrapped 2026은 Chrome 150에서 제공하기 시작한 flex-wrap: balance를 이런 문제에 사용할 수 있는 기능으로 소개했다.\n\n## 따라 해보기\n\nChrome 150 이상에서 다음 내용을 balance-demo.html로 저장해 연다(UTF-8). 320px 너비에서 태그 7개를 배치하는 독립적인 예제다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<style>\n.tags {\n  display: flex;\n  width: 320px;\n  max-width: 100%;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex-wrap: balance;\n}\n.tags span {\n  box-sizing: border-box;\n  flex: 0 0 100px;\n  text-align: center;\n  border: 1px solid #aaa;\n}\n</style>\n<div class=\"tags\">\n  <span>신상품</span><span>인기</span>\n  <span>할인</span><span>무료배송</span>\n  <span>의류</span><span>생활</span>\n  <span>문구</span>\n</div>\n```\n\n개발자 도구에서 flex-wrap: balance 선언을 껐다 켜며 줄마다 들어간 태그를 비교한다.\n\n![일반 wrap 예시 3·3·1개와 균형 배치 예시 3·2·2개 비교](images/2026-12-12-frontend.svg)\n\n그림. 고정 폭 태그에서 마지막 줄에 항목이 하나만 남는 경우와 균형 배치의 개념 비교.\n\n## 결과 해석\n\n컨테이너가 실제로 320px 폭을 확보하고 폭 100px인 태그와 8px 간격을 적용하면 기본 wrap은 한 줄에 최대 세 개가 들어가므로 3개, 3개, 1개의 구성이 가능하다. balance는 필요한 줄 수를 유지하면서 줄 길이를 좀 더 균등하게 만드는 방향으로 배치한다. 도식은 이 차이를 설명하기 위한 예시이며 정확한 배치 결과는 실제 브라우저에서 확인한다. 이번 검수 환경은 Chrome 150 이상의 실행 환경이 없어 해당 기능을 직접 실행하지 않았다.\n\n지원하지 않는 브라우저는 새 선언을 무시하므로 앞에 작성한 wrap이 유지된다. 항목을 강제로 같은 폭으로 만드는 기능은 아니며 가변적인 문구와 화면 폭에서는 효과가 달라진다. 줄바꿈 배치를 바꿔도 태그의 DOM 순서와 클릭 동작은 별개로 검증한다.",
+  "guide_choices": [
+    [
+      "태그 목록의 마지막 줄이 어색하다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "브라우저별 동작이 다르다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "CSS Wrapped 2026",
+      "url": "https://developer.chrome.com/blog/css-wrapped-2026",
+      "source": "Chrome for Developers",
+      "date": "2026-12-08"
+    },
+    {
+      "title": "CSS Wrapped 2026: flex-wrap balance",
+      "url": "https://chrome.dev/css-wrapped-2026/",
+      "source": "Chrome for Developers",
+      "date": "2026-12-08"
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-12",
+  "slug": "2026-12-12-frontend"
+}

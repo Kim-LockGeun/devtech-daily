@@ -1,0 +1,47 @@
+{
+  "category": "Git",
+  "title": "git worktree에서 .git은 왜 파일일까?",
+  "description": "Git 2.56의 repo info 명령으로 작업 트리별 관리 디렉터리와 공유 디렉터리를 비교한다.",
+  "body": "기능 개발 중 긴급 수정이 들어오면 기존 작업을 그대로 두고 Git의 worktree 기능으로 다른 브랜치를 별도 작업 폴더에 열 수 있다. 그런데 새 작업 폴더에서 .git을 확인해 보면 일반 저장소에서 보던 디렉터리 대신 파일이 있다. 빌드 스크립트가 해당 폴더의 .git을 디렉터리라고 가정하면 경로를 잘못 찾을 수 있다. 2026년 9월 28일 공개된 Git 2.56.0은 git repo info에 실제 관리 경로를 알려주는 키를 추가했다. 오늘은 두 작업 공간의 Git 관리 경로가 어떻게 다른지 확인한다.\n\n## 따라 해보기\n\nGit 2.56 이상에서 다음 명령을 실행한다. 기존 프로젝트에 영향이 없도록 임시 폴더에서 빈 저장소를 만들고 review 브랜치를 별도 작업 폴더에 연다.\n\n```sh\nd=$(mktemp -d)\ngit init -q \"$d/main\"\ncd \"$d/main\"\ngit -c user.name=Demo -c user.email=demo@example.invalid commit --allow-empty -qm start\ngit worktree add -qb review \"$d/review\"\ngit repo info path.gitdir.relative path.commondir.relative\ncd \"$d/review\"\ngit repo info path.gitdir.relative path.commondir.relative\n```\n\n![main 작업 폴더: .git → review: 전용 관리 경로 → 공통 디렉터리 공유](images/2026-12-12-git.svg)\n\n그림. main과 review는 작업 파일과 일부 관리 정보가 분리되지만 공통 Git 정보를 공유한다.\n\n## 결과 해석\n\nGit 2.56.1에서 실행한 결과, 원래 저장소에서는 두 경로가 모두 .git이었다. 연결된 review 작업 폴더에서는 다음과 같이 출력됐다.\n\n```text\npath.gitdir.relative=../main/.git/worktrees/review\npath.commondir.relative=../main/.git\n```\n\n첫 경로는 review 작업 폴더에 해당하는 Git 관리 디렉터리이고 두 번째는 객체와 일반 브랜치 참조 등 공유 정보를 보관하는 공통 디렉터리다. 연결된 worktree의 .git 파일은 해당 관리 디렉터리를 가리킨다. 경로가 서로 다르다고 저장소가 손상된 것은 아니다.\n\n위 상대 경로는 명령을 실행한 현재 디렉터리에 따라 달라진다. 다른 위치에서도 같은 절대 경로가 필요하다면 path.gitdir.absolute와 path.commondir.absolute를 사용한다. 관리 파일을 수동으로 고치는 대신 Git이 제공하는 경로 조회 명령으로 위치를 확인한다.",
+  "guide_choices": [
+    [
+      "worktree의 .git 위치가 헷갈린다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "관리 경로와 공유 경로가 다르다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Git 2.56 릴리스 노트",
+      "url": "https://github.com/git/git/blob/master/Documentation/RelNotes/2.56.0.adoc",
+      "source": "Git",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git repo info",
+      "url": "https://git-scm.com/docs/git-repo.html",
+      "source": "Git",
+      "date": ""
+    },
+    {
+      "title": "git worktree",
+      "url": "https://git-scm.com/docs/git-worktree",
+      "source": "Git",
+      "date": ""
+    },
+    {
+      "title": "Git 2.56 소개",
+      "url": "https://github.blog/open-source/git/highlights-from-git-2-56/",
+      "source": "GitHub",
+      "date": "2026-09-28"
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-12",
+  "slug": "2026-12-12-git"
+}
