@@ -1,0 +1,41 @@
+{
+  "category": "Backend",
+  "title": "배치 실행 날짜를 자바 메서드에 더 간단하게 전달할 수 있을까?",
+  "description": "Spring Batch 6.1에서 추가된 @JobParameter로 실행마다 달라지는 값을 좁은 범위의 빈에 주입하는 방법을 살펴본다.",
+  "body": "매일 주문 집계를 만드는 배치 프로그램을 운영한다고 하자. 실행 날짜를 명령으로 넘겨 해당 날짜의 주문만 집계하고 싶다면, 배치의 실행 파라미터를 읽어야 한다. 지금까지 Spring Batch에서 빈에 이 값을 주입할 때는 SpEL이라는 Spring 표현식을 쓰는 경우가 있었다. 2026년 11월 19일 공개된 Spring Batch 6.1에는 같은 역할을 간결하게 표현하는 @JobParameter 애너테이션이 추가됐다.\n\n## 따라 해보기\n\nSpring Batch 6.1이 적용된 프로젝트에 스텝 범위의 빈을 정의한다. 여기서는 실제 주문 조회 대신 실행 날짜 문자열을 반환하는 작은 빈을 사용한다. 프로젝트에 @EnableBatchProcessing 또는 DefaultBatchConfiguration 기반 배치 실행 구성과 스텝이 이미 등록되어 있다는 조건이다.\n\n```java\nimport java.util.concurrent.Callable;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.batch.core.configuration.annotation.JobParameter;\nimport org.springframework.batch.core.configuration.annotation.StepScope;\n\n// 기존 배치 설정 클래스의 메서드\n@Bean\n@StepScope\npublic Callable<String> reportDateReader(\n        @JobParameter(\"reportDate\") String reportDate) {\n    return new Callable<String>() {\n        @Override\n        public String call() {\n            return reportDate;\n        }\n    };\n}\n```\n\n이 빈을 주입받는 기존 시험용 스텝에서 스텝이 실행되는 동안 Callable의 call 메서드를 호출해 반환값을 확인하도록 구성한다. 배치 실행 파라미터 reportDate에 2026-12-13을 전달한 실행과 해당 키를 생략한 실행을 비교한다. 실제 집계는 수행하지 않는 시험용 스텝에서 확인한다.\n\n![배치 실행 파라미터 reportDate → 스텝 범위 빈에 주입 → 주문 집계 대상 날짜로 활용](images/2026-12-13-backend.svg)\n\n그림. 배치 실행에 전달된 날짜가 스텝 실행 시점에 빈으로 들어가는 흐름이다.\n\n## 결과 해석\n\n공식 API 문서상 reportDate가 지정되면 전달한 문자열이 주입되고, 키를 생략하면 null이 주입된다. 즉, 애너테이션을 추가했다고 필수 입력 검증까지 되는 것은 아니다. 기존 `@Value(\"#{jobParameters['reportDate']}\")`와 같은 주입 동작을 더 짧게 표현한다. 이 예제는 Spring Batch 6.1 실행 환경에서 직접 실행하지 않았다.\n\nJobScope나 StepScope 없이 일반 빈에 적용하면 파라미터를 해결할 실행 컨텍스트가 없어 주입에 실패한다. 애너테이션에 이름을 생략할 경우 메서드나 생성자의 파라미터 이름을 보존하는 컴파일 옵션(-parameters)이 필요하다. 날짜 형식과 허용 범위, 반드시 입력해야 하는 값인지는 별도의 파라미터 검증으로 처리한다.",
+  "guide_choices": [
+    [
+      "실행마다 달라지는 집계 날짜를 쓰고 싶다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "파라미터가 빠졌을 때 동작이 궁금하다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Spring Batch 6.1 GA",
+      "url": "https://spring.io/blog/2026/11/19/spring-batch-6-1-0-available-now/",
+      "source": "Spring",
+      "date": "2026-11-19"
+    },
+    {
+      "title": "JobParameter API",
+      "url": "https://docs.spring.io/spring-batch/reference/api/org/springframework/batch/core/configuration/annotation/JobParameter.html",
+      "source": "Spring",
+      "date": ""
+    },
+    {
+      "title": "Spring Batch 6.1 변경 사항",
+      "url": "https://docs.spring.io/spring-batch/reference/whatsnew.html",
+      "source": "Spring",
+      "date": ""
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-13",
+  "slug": "2026-12-13-backend"
+}
