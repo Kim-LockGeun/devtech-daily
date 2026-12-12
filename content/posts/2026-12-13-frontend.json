@@ -1,0 +1,47 @@
+{
+  "category": "Frontend",
+  "title": "지도처럼 대각선 스크롤되는 영역을 CSS로 만들 수 있을까?",
+  "description": "Chrome 153에서 추가된 scroll-axis-lock의 동작과 2차원 스크롤 영역에 적용할 조건을 확인한다.",
+  "body": "넓은 좌석 배치도를 작은 화면에서 보여준다고 하자. 손가락이나 트랙패드로 오른쪽 아래 좌석으로 이동하려고 했는데, 스크롤이 한쪽 방향으로만 움직이는 것처럼 느껴질 수 있다. 브라우저는 보통 의도하지 않은 가로 움직임을 막기 위해 처음 움직인 축을 기준으로 스크롤 방향을 제한하기도 한다. Chrome 153(2026년 9월 8일)은 이를 해제할 수 있는 scroll-axis-lock을 추가했다. 12월 8일 발표된 CSS Wrapped 2026에도 이 기능이 소개됐다.\n\n## 따라 해보기\n\nChrome 153 이상에서 아래 내용을 panning.html로 저장해 연다. 작은 창 안에 가로와 세로가 모두 긴 격자 영역을 만든 가상 좌석 배치도다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<style>\n.viewport {\n  width: 280px;\n  height: 200px;\n  max-width: 100%;\n  overflow: auto;\n  scroll-axis-lock: none;\n}\n.plan {\n  width: 800px;\n  height: 600px;\n  background:\n    repeating-linear-gradient(90deg,\n      #ddd 0 1px, transparent 1px 40px),\n    repeating-linear-gradient(0deg,\n      #ddd 0 1px, transparent 1px 40px);\n}\n</style>\n<div class=\"viewport\">\n  <div class=\"plan\">좌석 배치도 영역</div>\n</div>\n```\n\n트랙패드 또는 터치 기기에서 격자를 대각선으로 스크롤한다. 개발자 도구에서 속성값을 auto로 바꾼 뒤 비슷한 방향으로 움직여 두 스크롤 위치가 어떻게 달라지는지 비교한다.\n\n![같은 대각선 제스처에서 auto는 가로 방향 제한 가능, none은 대각선 이동 허용](images/2026-12-13-frontend.svg)\n\n그림. 2차원 스크롤 영역에서 입력과 스크롤 방향의 차이를 나타낸다.\n\n## 결과 해석\n\nauto는 브라우저의 기본 축 제한 정책을 따르고 none은 그 제한을 해제한다. 두 방향으로 스크롤할 콘텐츠가 있어야 대각선 이동을 비교할 수 있다. 해당 Chrome 버전과 터치 입력을 직접 시험할 환경은 없어 위 동작은 공식 문서 기준으로 설명했다.\n\n지원하지 않는 브라우저에서는 속성이 무시되고 기본 스크롤 동작이 유지된다. 세로로만 읽는 문서에는 굳이 축 제한을 해제할 필요가 없다. 또한 이 속성은 스크롤 제스처의 축 제한에 관한 것이므로 지도 확대·축소나 드래그 이벤트, 페이지 끝에서의 스크롤 전파까지 해결하지 않는다.",
+  "guide_choices": [
+    [
+      "가로·세로로 모두 이동하는 화면을 만들고 싶다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "지원하지 않는 브라우저 처리 방식이 궁금하다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Chrome 153 릴리스 노트",
+      "url": "https://developer.chrome.com/release-notes/153",
+      "source": "Chrome for Developers",
+      "date": "2026-09-08"
+    },
+    {
+      "title": "CSS Wrapped 2026",
+      "url": "https://developer.chrome.com/blog/css-wrapped-2026",
+      "source": "Chrome for Developers",
+      "date": "2026-12-08"
+    },
+    {
+      "title": "CSS Wrapped: scroll-axis-lock",
+      "url": "https://chrome.dev/css-wrapped-2026/",
+      "source": "Chrome for Developers",
+      "date": "2026-12-08"
+    },
+    {
+      "title": "Two-Dimensional Panning",
+      "url": "https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/2d-panning",
+      "source": "Chrome for Developers",
+      "date": ""
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-13",
+  "slug": "2026-12-13-frontend"
+}
