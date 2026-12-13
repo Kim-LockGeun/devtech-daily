@@ -1,0 +1,36 @@
+{
+  "category": "FinDev",
+  "title": "저장 버튼을 빠르게 두 번 누르면 왜 요청이 두 번 전송될까?",
+  "description": "로딩 표시가 늦어 연속 클릭이 가능했던 실제 업무 경험과 첫 요청만 허용하는 방법을 재현한다.",
+  "body": "나는 웹 화면을 개선하는 과정에서 버튼을 누른 직후 로딩 표시가 늦게 나타나 사용자가 버튼을 연속으로 누를 수 있는 문제를 확인했다. 이를 가상의 메모 저장 화면으로 설명해 보자. 저장 버튼을 눌렀는데 아무 표시가 없다면 사용자는 다시 누를 수 있다. 그러면 같은 메모를 저장하는 요청이 두 번 전송될 수 있다. 메모 저장은 실제 업무의 화면을 대신해 만든 공개용 상황이다.\n\n당시에는 로딩 표시가 나타날 때까지 기다리는 대신 화면에서 최초 클릭만 요청하도록 개선했다. 화면에 보이는 로딩 상태와 요청을 이미 시작했는지를 구분하는 것이 핵심이다. 이 경험에서 사용자에게 진행 상태를 보여주는 것과 중복 요청을 막는 조건은 별개라는 점을 배웠다.\n\n## 따라 해보기\n\n아래는 실제 네트워크 대신 응답 시점을 직접 제어하는 공개용 JavaScript 모의 예제다. 아래 코드를 save-demo.js로 저장한 뒤 Node.js가 설치된 터미널에서 node save-demo.js를 실행한다.\n\n```js\nlet busy = false;\nlet count = 0;\nlet release;\nasync function submit() {\n  if (busy) return '무시';\n  busy = true;\n  try {\n    count++;\n    await new Promise(resolve => { release = resolve; });\n    return '완료';\n  } finally {\n    busy = false;\n  }\n}\n(async () => {\n  const first = submit();\n  console.log(await submit());\n  console.log('호출 수:', count);\n  release();\n  console.log(await first);\n  const retry = submit();\n  release();\n  console.log(await retry);\n  console.log('호출 수:', count);\n})();\n```\n\n첫 요청이 대기 중일 때 두 번째 클릭을 흉내 내고, 응답이 끝난 뒤에는 새 요청을 시작한다.\n\n![요청이 진행 중이 아니면 busy를 설정하고 요청을 시작하며 진행 중이면 추가 요청을 무시한다](images/2026-12-14-findev.svg)\n\n그림. 가상 메모 저장 요청의 진입 조건. 요청 완료 뒤 상태를 해제하는 코드는 아래에서 설명한다.\n\n## 결과 해석\n\nNode.js에서 위 예제를 실행한 결과는 다음과 같다.\n\n```text\n무시\n호출 수: 1\n완료\n완료\n호출 수: 2\n```\n\n첫 요청을 시작하기 전에 busy를 true로 설정하므로 두 번째 호출은 진행 중인 요청을 중복 실행하지 않는다. 응답을 기다리는 코드에서 빠져나올 때 finally로 busy를 해제한다. 예제에서는 완료 뒤 다시 호출하면 새로운 요청이 시작되는 것까지 확인했다.\n\n## 일반적인 설계 확장\n\n실제 화면에서는 버튼의 disabled 상태나 진행 중 안내를 함께 사용해 사용자가 이유를 알 수 있게 한다. 오류가 발생했을 때도 busy가 풀리는지 확인하는 테스트를 별도로 추가한다. 위 예제는 성공한 모의 응답만 실행했고 실제 HTTP 오류나 브라우저 클릭 이벤트는 시험하지 않았다. 화면에서 연속 클릭을 막더라도 새로고침, 다른 탭, 연결 실패 후 재시도는 별도 문제다. 서버에서 중복 요청을 어떻게 처리할지에 대한 멱등성 설계도 따로 필요할 수 있다.",
+  "guide_choices": [
+    [
+      "로딩 전 연속 클릭이 발생한다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "완료 후 다시 저장하는 경우를 구분하고 싶다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "JavaScript try...catch finally",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch",
+      "source": "MDN",
+      "date": ""
+    },
+    {
+      "title": "HTMLButtonElement.disabled",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLButtonElement/disabled",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-14",
+  "slug": "2026-12-14-findev",
+  "topic_id": "double-submit"
+}

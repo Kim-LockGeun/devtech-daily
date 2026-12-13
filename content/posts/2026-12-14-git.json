@@ -1,0 +1,35 @@
+{
+  "category": "Git",
+  "title": "다른 작업이 Git 참조를 먼저 바꿨다면 갱신을 멈출 수 있을까?",
+  "description": "Git 2.56의 git refs update에 이전 값을 지정해 예상과 다른 참조를 덮어쓰지 않는 방법을 실습한다.",
+  "body": "자동화 스크립트가 검토한 커밋을 표시하는 참조(ref)를 갱신한다고 하자. 참조는 커밋을 가리키는 이름이다. 스크립트가 기존 값을 읽고 새 값을 쓰기 전에 다른 실행이 참조를 바꾸면, 무조건 갱신하는 방식은 상대의 결과를 덮어쓸 수 있다. 2026년 9월 28일 공개된 Git 2.56.0은 git refs 명령에 create와 update 등의 하위 명령을 추가했다. update에서 이전 값을 함께 지정하면 예상한 값을 가리킬 때만 갱신할 수 있다.\n\n## 따라 해보기\n\nGit 2.56 이상에서 임시 저장소를 만든다. 실제 작업 브랜치가 아닌 연습용 태그 참조를 사용한다.\n\n```sh\nd=$(mktemp -d)\ncd \"$d\"\ngit init -q\ngit -c user.name=Demo -c user.email=demo@example.invalid commit --allow-empty -qm first\na=$(git rev-parse HEAD)\ngit -c user.name=Demo -c user.email=demo@example.invalid commit --allow-empty -qm second\nb=$(git rev-parse HEAD)\nref=refs/tags/review-demo\ngit refs create \"$ref\" \"$a\"\ngit refs update \"$ref\" \"$b\" \"$a\"\nif git refs update \"$ref\" \"$a\" \"$a\" 2>/dev/null; then\n  echo \"unexpected\"\nelse\n  echo \"stale update rejected\"\nfi\ntest \"$(git rev-parse \"$ref\")\" = \"$b\" && echo \"ref still second\"\n```\n\n처음에는 a를 가리키게 만들고 b로 옮긴다. 그 후 참조가 아직 a라는 오래된 가정을 사용해 갱신을 시도한다.\n\n![기존 값 a를 기대한 갱신은 현재 값 b와 불일치하므로 실패하고 b가 유지된다](images/2026-12-14-git.svg)\n\n그림. 두 번째 갱신에서 오래된 이전 값을 지정했을 때 덮어쓰기를 거부한다.\n\n## 결과 해석\n\nGit 2.56.1에서 실행한 결과는 다음 두 줄이었다.\n\n```text\nstale update rejected\nref still second\n```\n\n기존 값을 a라고 지정했지만 현재 값은 b였으므로 마지막 update는 실패했다. 참조는 이전 실행에서 갱신한 b를 그대로 가리켰다. 이런 조건부 갱신은 이전 값을 확인하고 그 값이 그대로일 때만 교체하는 비교 후 교환 방식과 유사하다.\n\n이 실습은 로컬의 단일 참조만 다룬다. 원격 저장소의 push나 여러 파일의 수정, 작업 트리 갱신을 대신하지 않는다. git refs는 저수준 명령이므로 실제 브랜치나 태그에 적용하기 전 참조의 용도와 권한을 확인하며, 실패하면 새 값과 다른 작업의 변경을 다시 검토한다.",
+  "guide_choices": [
+    [
+      "자동화에서 참조 경합을 막고 싶다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "기존 값이 달라졌을 때 무엇이 남는지 궁금하다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Git 2.56 릴리스 노트",
+      "url": "https://github.com/git/git/blob/master/Documentation/RelNotes/2.56.0.adoc",
+      "source": "Git",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git refs 공식 매뉴얼",
+      "url": "https://git-scm.com/docs/git-refs",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-14",
+  "slug": "2026-12-14-git"
+}
