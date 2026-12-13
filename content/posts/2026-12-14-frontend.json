@@ -1,0 +1,41 @@
+{
+  "category": "Frontend",
+  "title": "툴바의 여러 버튼 사이를 방향키로 이동하게 할 수 있을까?",
+  "description": "Chrome 150의 focusgroup HTML 속성으로 키보드 이동을 선언하고 브라우저 지원 여부를 확인한다.",
+  "body": "문서 편집 화면에 굵게, 기울임, 밑줄 버튼이 나란히 있다고 하자. 키보드를 사용하는 독자는 Tab을 여러 번 눌러 모든 버튼을 지나야 하는 대신, 툴바에 한 번 진입한 뒤 방향키로 버튼 사이를 이동하고 싶을 수 있다. Chrome 150의 2026년 6월 30일 소개 글에서는 이런 복합 UI의 방향키 탐색을 선언하는 focusgroup을 새 기능으로 소개했다. 12월 8일 공개된 CSS Wrapped 2026에도 해당 기능의 사용 예가 포함됐다.\n\n## 따라 해보기\n\nChrome 150 이상에서 다음 예제를 toolbar.html로 저장해 연다. 버튼은 포커스 이동을 확인하기 위한 것으로 실제 문서 서식은 바꾸지 않는다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<button type=\"button\">편집 시작</button>\n<div focusgroup=\"toolbar wrap\"\n     aria-label=\"문서 서식\">\n  <button type=\"button\">굵게</button>\n  <button type=\"button\">기울임</button>\n  <button type=\"button\">밑줄</button>\n</div>\n<button type=\"button\">편집 끝</button>\n```\n\n편집 시작 버튼에 포커스를 두고 Tab을 누른다. 툴바 내부에 들어오면 오른쪽 방향키를 몇 번 누르고 마지막 버튼에서 한 번 더 눌러 본다. 다시 Tab을 눌러 편집 끝 버튼으로 이동하는지도 확인한다.\n\n![Tab으로 툴바에 진입한 후 방향키로 굵게, 기울임, 밑줄 버튼 사이를 이동하는 흐름](images/2026-12-14-frontend.svg)\n\n그림. Tab은 그룹 사이의 이동, 방향키는 그룹 내부 이동에 사용한다.\n\n## 결과 해석\n\n지원 브라우저에서 toolbar는 그룹 탐색을 정의하며 wrap은 끝에서 반대편으로 이동하도록 한다. 공식 문서상 그룹은 Tab 이동에서 한 번의 진입 지점으로 취급되고 내부 항목은 방향키로 이동할 수 있다. 이번 환경에서는 Chrome 150 이상의 브라우저에서 키보드 실습을 직접 실행하지 않았다.\n\n속성을 지원하지 않는 브라우저에서는 일반 버튼의 Tab 이동이 유지될 수 있으며 같은 방향키 동작까지 제공되는 것은 아니다. 기존 키보드 처리 코드를 제거하기 전에 실제 지원 범위와 낭독기 조합을 확인한다. 이 예제는 포커스 이동만 다루며 버튼의 서식 적용 상태나 클릭 로직까지 구현하지 않는다.",
+  "guide_choices": [
+    [
+      "툴바 버튼을 키보드로 탐색하고 싶다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "지원하지 않는 환경에서 어떻게 보일지 궁금하다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Chrome 150 릴리스 노트",
+      "url": "https://developer.chrome.com/release-notes/150",
+      "source": "Chrome for Developers",
+      "date": "2026-06-30"
+    },
+    {
+      "title": "New in Chrome 150",
+      "url": "https://developer.chrome.com/blog/new-in-chrome-150",
+      "source": "Chrome for Developers",
+      "date": "2026-06-30"
+    },
+    {
+      "title": "CSS Wrapped 2026",
+      "url": "https://chrome.dev/css-wrapped-2026/",
+      "source": "Chrome for Developers",
+      "date": "2026-12-08"
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-14",
+  "slug": "2026-12-14-frontend"
+}
