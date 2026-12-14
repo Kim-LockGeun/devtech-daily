@@ -1,0 +1,35 @@
+{
+  "category": "Git",
+  "title": "충돌을 해결한 파일만 다음 커밋에 준비하고 다른 수정은 남겨 둘 수 있을까?",
+  "description": "Git 2.56의 git add --resolved로 충돌 해결 파일만 스테이징하고 다른 작업을 분리하는 방법을 실습한다.",
+  "body": "브랜치를 병합하다가 충돌이 난 파일을 정리했는데, 작업 중이던 다른 파일도 수정된 상태라고 하자. git add .을 실행하면 병합 해결과 무관한 수정까지 다음 커밋에 포함될 수 있다. Git 2.56.0(2026년 9월 28일 공개)은 이런 상황에 쓸 수 있는 git add --resolved 옵션을 추가했다. 스테이징은 다음 커밋에 넣을 내용을 인덱스에 기록하는 과정이다.\n\n## 따라 해보기\n\nGit 2.56 이상과 셸이 필요하다. 아래 코드는 임시 디렉터리에 새 저장소를 만들며 기존 저장소를 건드리지 않는다. note.txt를 두 브랜치에서 다르게 커밋해 충돌을 만들고, local.txt에는 병합과 무관한 수정도 남겨 둔다.\n\n```sh\nset -eu\nd=$(mktemp -d)\ncd \"$d\"\ngit init -q -b main\ngit config user.name Demo\ngit config user.email demo@example.invalid\nprintf 'base\\n' > note.txt\nprintf 'original\\n' > local.txt\ngit add .\ngit commit -qm base\ngit switch -qc side\nprintf 'side\\n' > note.txt\ngit commit -qam side\ngit switch -q main\nprintf 'main\\n' > note.txt\ngit commit -qam main\ngit merge side >/dev/null 2>&1 || :\nprintf 'unrelated edit\\n' > local.txt\nif git add --resolved >/dev/null 2>&1; then\n  echo 'unexpected success'\nelse\n  echo 'conflict markers remain'\nfi\nprintf 'resolved\\n' > note.txt\ngit add --resolved\ngit status --short\n```\n\n처음 add에서는 충돌 표시가 남아 있어 Git이 거부한다. note.txt를 원하는 내용으로 바꾼 다음 다시 add를 실행하면 해결된 파일만 준비된다.\n\n![충돌 표시가 남으면 스테이징을 거부하며 해결 후 note.txt만 인덱스에 반영되고 local.txt는 작업 트리에 남는다](images/2026-12-15-git.svg)\n\n그림. 충돌을 해결한 경로와 일반 수정 파일을 구분한다.\n\n## 결과 해석\n\nGit 2.56.1에서 실제로 실행한 결과는 다음과 같다. 상태 출력 맨 앞 두 칸의 위치가 중요하다.\n\n```text\nconflict markers remain\n M local.txt\nM  note.txt\n```\n\nlocal.txt는 작업 트리에 수정이 있지만 아직 인덱스에는 반영되지 않았다. note.txt는 인덱스에 변경이 들어갔다. --resolved는 충돌 상태였던 경로만 대상으로 삼으므로 관계없는 수정이 섞이지 않는다. 지정한 대상에 충돌 표시가 남아 있으면 파일을 스테이징하지 않는다.\n\n충돌 표시가 사라진 것과 병합 결과가 올바른 것은 다른 문제다. 파일 내용을 검토하고 git diff --cached와 필요한 테스트를 실행해야 한다. 이미 스테이징한 다른 변경을 자동으로 빼 주는 옵션도 아니다. 실무 브랜치에서는 커밋 전에 인덱스 전체를 확인한다.",
+  "guide_choices": [
+    [
+      "병합 충돌과 작업 중인 수정을 분리하고 싶다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "git status 두 칸의 차이가 궁금하다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Git 2.56 릴리스 노트",
+      "url": "https://github.com/git/git/blob/master/Documentation/RelNotes/2.56.0.adoc",
+      "source": "Git",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git add 매뉴얼",
+      "url": "https://git-scm.com/docs/git-add",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-15",
+  "slug": "2026-12-15-git"
+}
