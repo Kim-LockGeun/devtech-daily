@@ -1,0 +1,36 @@
+{
+  "category": "FinDev",
+  "title": "외부 작업 상태를 처음 확인한 뒤 왜 다음 단계에서 결과가 달라질까?",
+  "description": "외부 연동 결과가 처음 조회한 뒤 변경될 수 있었던 경험을 가상의 문서 변환 작업과 반복 조회 예제로 설명한다.",
+  "body": "나는 외부 연동 작업의 진행 상태를 화면에 표시하는 기능을 다루다가 최초 조회 결과와 최종 결과가 달라지는 문제를 확인했다. 외부 작업은 처음 조회한 뒤에도 계속 상태가 바뀔 수 있었기 때문이다. 실제 업무 대상을 대신해 가상의 문서 변환 신청 화면을 생각해 보자. 화면에서 처음 준비됐다고 표시하더라도 사용자가 다음 단계로 진행하기 전까지 변환 상태가 다시 바뀔 수 있는 상황이다.\n\n당시에는 일정 제약이 있었기 때문에 사용자 진행 시점까지 조회를 이어가는 방향을 제안했다. 이 방식으로 적용하고 테스트했다. 처음 가져온 응답을 고정해 두는 대신 다음 단계로 넘어가는 시점과 외부 상태를 확인하는 시점을 맞추는 데 초점을 뒀다. 실제 내부 상태명과 구현 방식은 공개하지 않는다.\n\n## 따라 해보기\n\n이 코드는 실제 시스템과 무관한 모의 예제다. 코드를 poll-demo.mjs로 저장하고 node poll-demo.mjs를 실행한다. 문서 변환 API의 결과를 READY, CHECKING, DONE으로 가정하고 시간 경과를 흉내 낸다. 일정한 순서로 반환하도록 만든 가상 데이터이므로 실제 서비스의 상태 전이 규칙은 아니다.\n\n```js\nimport {setTimeout as wait} from 'node:timers/promises';\nconst states = ['READY', 'CHECKING', 'DONE'];\nasync function read(index) {\n  await wait(10);\n  return states[index];\n}\nconsole.log('first only:', await read(0));\nlet latest;\nfor (let step = 0; step < states.length; step++) {\n  latest = await read(step);\n  console.log('refresh:', latest);\n}\nconsole.log('at next step:', latest);\n```\n\n한 번 조회한 결과와, 사용자가 다음 단계로 진행하는 가상의 시점까지 차례로 다시 확인한 결과를 비교한다.\n\n![가상 문서 작업을 처음 조회하면 READY이고 이후 CHECKING과 DONE으로 변경되어 다음 단계에서는 DONE을 확인한다](images/2026-12-16-findev.svg)\n\n그림. 가상 작업 상태가 변경되는 예를 순서대로 나타낸다.\n\n## 결과 해석\n\nNode.js 24.24.0에서 예제를 실행한 결과는 다음과 같다.\n\n```text\nfirst only: READY\nrefresh: READY\nrefresh: CHECKING\nrefresh: DONE\nat next step: DONE\n```\n\n첫 조회만 유지하면 READY가 남는다. 나중에 다시 조회하면 예제에서 가정한 최종 상태 DONE을 확인할 수 있다. await로 조회 완료를 기다린 다음 이어지는 호출을 실행하므로 같은 반복문 안에서 요청이 중첩되지 않는다. 실제 네트워크 지연이나 장애를 검증한 결과는 아니다.\n\n## 일반적인 설계 확장\n\n이처럼 상태를 반복해서 조회하는 방식을 폴링이라고 한다. 실제로는 API 계약에서 어떤 상태가 확정된 종료 상태인지 정해야 한다. 화면을 벗어날 때 반복 조회를 중단하고, 최대 조회 기간과 실패 시 안내를 고려해야 한다. 응답이 늦어질 때 고정 간격 요청이 중첩되지 않게 순차적으로 조회하는 방법도 검토한다. 반복 조회만으로 최종 처리의 정확성을 보장할 수 없으며 중요한 의사결정은 서버에서 최신 상태와 조건을 검증하는 방식으로 설계할 수 있다.",
+  "guide_choices": [
+    [
+      "첫 조회와 최종 작업 결과가 다르다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "반복 조회를 언제 멈출지 고민한다",
+      "일반적인 설계 확장",
+      "일반적인 설계 확장"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Node.js Timers Promises API",
+      "url": "https://nodejs.org/api/timers.html",
+      "source": "Node.js",
+      "date": ""
+    },
+    {
+      "title": "Window setInterval과 순차적 타이머 안내",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-16",
+  "slug": "2026-12-16-findev",
+  "topic_id": "polling-stop"
+}

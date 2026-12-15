@@ -1,0 +1,35 @@
+{
+  "category": "Git",
+  "title": "git bisect로 오류 커밋을 찾은 뒤 원래 브랜치로 자동 복귀할 수 있을까?",
+  "description": "Git 2.56의 --reset-when-found 옵션으로 이진 탐색이 끝난 뒤 시작 전 체크아웃 위치로 복귀하는 방법을 실습한다.",
+  "body": "정상 동작하던 코드가 어느 커밋부터 깨졌는지 찾으려고 git bisect를 실행하면 Git은 중간 커밋들을 차례로 체크아웃한다. 오류를 처음 만든 커밋을 찾고도 원래 브랜치로 돌아오지 않으면 다음 작업을 시작하기 어렵다. Git 2.56.0(2026년 9월 28일 공개)은 결과를 찾았을 때 탐색 상태를 정리하고 자동 복귀하는 --reset-when-found 옵션을 추가했다.\n\n## 따라 해보기\n\nGit 2.56 이상과 셸을 사용한다. 아래 코드는 새 임시 저장소에서 정상 커밋, 오류 커밋, 후속 커밋을 만든다. result.txt에 ok라는 한 줄이 있는지를 grep으로 검사해 성공과 실패를 구분한다.\n\n```sh\nset -eu\nd=$(mktemp -d)\ncd \"$d\"\ngit init -q -b main\ngit config user.name Demo\ngit config user.email demo@example.invalid\nprintf 'ok\\n' > result.txt\ngit add result.txt\ngit commit -qm good\ngood=$(git rev-parse HEAD)\nprintf 'broken\\n' > result.txt\ngit commit -qam regression\nbad=$(git rev-parse HEAD)\nprintf 'broken\\nextra\\n' > result.txt\ngit commit -qam later\noriginal=$(git rev-parse HEAD)\ngit bisect start --reset-when-found HEAD \"$good\"\ngit bisect run grep -qx ok result.txt\ntest \"$(git rev-parse HEAD)\" = \"$original\"\necho \"returned: $(git branch --show-current)\"\necho \"expected culprit: $(git show -s --format=%s \"$bad\")\"\n```\n\ngit bisect start에 현재 커밋을 오류가 있는 상태로, good을 정상 상태로 전달한다. git bisect run은 검사 명령을 실행하고 종료 코드를 바탕으로 범위를 좁힌다. 이 예제에서 grep은 같은 줄을 찾으면 0, 찾지 못하면 1을 반환한다.\n\n![정상 커밋과 오류 커밋 사이에서 검사 명령으로 최초 오류 커밋을 찾고 원래 main 브랜치로 복귀한다](images/2026-12-16-git.svg)\n\n그림. 탐색 시작 위치를 기억하고 결과가 나오면 자동 복귀하는 흐름이다.\n\n## 결과 해석\n\nGit 2.56.1에서 위 코드를 실행했을 때 regression 커밋을 first bad commit으로 찾았고, 마지막 검사는 통과했다. 커밋 식별자는 실행마다 달라질 수 있다. 마지막 두 줄은 다음과 같았다.\n\n```text\nreturned: main\nexpected culprit: regression\n```\n\n옵션을 값 없이 지정하면 --reset-when-found=original과 같은 방식으로 탐색을 시작하기 전 위치로 복귀한다. --reset-when-found=found를 지정하면 찾은 오류 커밋을 체크아웃한 상태로 남는다. 오류 위치를 분석할지 기존 브랜치 작업을 이어갈지에 따라 선택한다.\n\n이 옵션은 원인을 찾은 시점에 동작하며 탐색 중단이나 판정 불가능 상태까지 해결하는 것은 아니다. --no-checkout으로 시작한 탐색과 함께 쓸 수 없다. 실제 프로젝트에서는 깨끗한 작업 트리에서 시작하고, 반복 검사 명령이 외부 서비스나 중요한 파일에 부작용을 만들지 않는지 확인한다.",
+  "guide_choices": [
+    [
+      "오류 커밋을 찾고 원래 브랜치로 돌아오고 싶다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "original과 found의 차이를 알고 싶다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "sources": [
+    {
+      "title": "Git 2.56 릴리스 노트",
+      "url": "https://github.com/git/git/blob/master/Documentation/RelNotes/2.56.0.adoc",
+      "source": "Git",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git bisect 매뉴얼",
+      "url": "https://git-scm.com/docs/git-bisect",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-16",
+  "slug": "2026-12-16-git"
+}
