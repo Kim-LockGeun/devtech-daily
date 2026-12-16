@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="428" viewBox="0 0 640 428" font-family="sans-serif"><title>generator에서 값 읽기 / available → sold-out → includes가 true 반환 / 성공 시 반복자 닫기 → 같은 generator 재조회 / next().done → true</title><rect width="640" height="428" rx="20" fill="#eff4fa"/>
+<g transform="translate(20 14)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">generator에서 값 읽기</text><text x="24" y="84" font-size="29">available → sold-out</text></g></g>
+<path d="M306 126h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 150)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">includes가 true 반환</text><text x="24" y="84" font-size="29">성공 시 반복자 닫기</text></g></g>
+<path d="M306 262h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 286)"><rect width="600" height="106" rx="14" fill="#175b53"/><g fill="#ffffff"><text x="24" y="42" font-size="34" font-weight="bold">같은 generator 재조회</text><text x="24" y="84" font-size="29">next().done → true</text></g></g>
+</svg>

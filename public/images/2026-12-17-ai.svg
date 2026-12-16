@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="428" viewBox="0 0 640 428" font-family="sans-serif"><title>검사 훅 실행 / 시간 초과 등 실패 가능 → Claude Code 계속 진행 / 일반 답변과 경고 분리 → 자동화에서 각각 확인 / stdout · stderr · 훅 기록</title><rect width="640" height="428" rx="20" fill="#eff4fa"/>
+<g transform="translate(20 14)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">검사 훅 실행</text><text x="24" y="84" font-size="29">시간 초과 등 실패 가능</text></g></g>
+<path d="M306 126h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 150)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">Claude Code 계속 진행</text><text x="24" y="84" font-size="29">일반 답변과 경고 분리</text></g></g>
+<path d="M306 262h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 286)"><rect width="600" height="106" rx="14" fill="#175b53"/><g fill="#ffffff"><text x="24" y="42" font-size="34" font-weight="bold">자동화에서 각각 확인</text><text x="24" y="84" font-size="29">stdout · stderr · 훅 기록</text></g></g>
+</svg>
