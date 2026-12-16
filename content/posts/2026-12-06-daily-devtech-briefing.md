@@ -11,7 +11,7 @@ guide_choices: [["앱에서 보낼 요청을 정하고 있다", "한 문장으�
 
 ## 문장 하나를 어떤 입력으로 보낼까?
 
-이 글에서는 텍스트 분류 파이프라인을 예로 든다. 입력 예시는 아래처럼 문장 하나로 충분하다. 실습의 첫 단계는 종이나 편집기에서 진행할 수 있다.
+이 글에서는 텍스트 분류 파이프라인을 예로 든다. 입력 예시는 아래처럼 문장 하나로 충분하다. 아래 문장은 배송이 제시간에 도착했다는 후기다.
 
 ```json
 {"inputs": "The product arrived on time."}
@@ -25,7 +25,40 @@ guide_choices: [["앱에서 보낼 요청을 정하고 있다", "한 문장으�
 
 ## 배포 전에 어떤 응답을 시험할까?
 
-긍정 문장과 부정 문장을 하나씩 준비한 뒤, 모델 카드에 맞춘 모의 응답으로 결과 화면을 그려 본다. 빈 입력에서는 어떤 안내를 보여줄지도 정한다. 이 테스트로 모델 정확도를 측정할 수는 없지만 앱이 응답을 잘못 해석하는 문제는 실제 엔드포인트를 만들기 전에 발견할 수 있다.
+배송 후기를 분류하는 화면에서 “The product arrived on time.”을 보냈는데 화면에는 ‘부정’이 표시됐다고 하자. 모델이 틀렸는지 보려면 먼저 앱이 응답을 어떻게 읽었는지 확인해야 한다.
+
+여기서는 Hugging Face Inference Toolkit의 inputs 형식을 사용한다. 응답은 설명을 위해 만든 배열이다. 첫 항목에 가장 높은 점수의 분류가 하나만 담기고, 연습용 모델의 LABEL_0은 긍정, LABEL_1은 부정이라고 가정한다. 실제 모델의 번호와 의미는 다를 수 있다.
+
+```json
+[{"label": "LABEL_0", "score": 0.92}]
+```
+
+아래 코드를 review.py로 저장한 뒤 터미널에서 `python3 review.py`를 실행한다. Python 3만 있으면 된다. AWS에 연결하지 않고 문장과 모의 응답을 한 쌍씩 화면 표시 함수에 넘긴다.
+
+```python
+labels = {"LABEL_0": "긍정", "LABEL_1": "부정"}
+
+def display(request, result):
+    if not request["inputs"].strip():
+        return "후기를 입력해 주세요"
+    if not result:
+        return "분류 결과 없음"
+    return labels.get(result[0]["label"], "레이블 확인 필요")
+
+request = {"inputs": "The product arrived on time."}
+response = [{"label": "LABEL_0", "score": 0.92}]
+print(display(request, response))
+print(display({"inputs": "It arrived late."},
+              [{"label": "LABEL_1", "score": 0.88}]))
+print(display({"inputs": " "}, []))
+print(display(request, [{"label": "LABEL_2", "score": 0.91}]))
+```
+
+위에서부터 ‘긍정’, ‘부정’, ‘후기를 입력해 주세요’, ‘레이블 확인 필요’가 나온다. 이제 labels에서 긍정과 부정만 서로 바꿔 보자. 응답을 그대로 두고도 앞의 두 표시가 뒤집힌다. 이때 확인할 곳은 앱의 변환표다. 높은 점수도 잘못 연결한 이름을 바로잡아 주지는 않는다.
+
+여러 후보가 돌아오거나 한 문장에 여러 분류를 붙이는 모델이라면 첫 항목만 읽는 가정부터 바꿔야 한다. 이 실습으로 확인할 수 있는 범위는 화면 표시 규칙까지다. 실제 분류 성능을 평가하려면 정답을 붙인 별도 문장과 모델의 예측을 비교해야 한다.
+
+[Hugging Face 추론 도구의 요청 형식](https://huggingface.co/docs/sagemaker/en/reference/inference-toolkit)
 
 ## 참고 자료
 
