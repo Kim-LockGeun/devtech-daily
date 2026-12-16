@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="666" viewBox="0 0 640 666" font-family="sans-serif"><title>주문 A-17의 배송 상태를 조회하는 과정</title><rect width="640" height="666" rx="24" fill="#eff4fa"/>
+<g transform="translate(20 18)"><rect width="600" height="108" rx="14" fill="#fff"/><g fill="#172e47" font-size="29"><text x="24" y="43" font-weight="bold">1   앱 → 모델</text><text x="62" y="84">A-17 배송 질문과 도구 정보 전달</text></g></g>
+<path d="M310 131h20l-10 12z" fill="#10594f"/>
+<g transform="translate(20 148)"><rect width="600" height="108" rx="14" fill="#fff"/><g fill="#172e47" font-size="29"><text x="24" y="43" font-weight="bold">2   모델 → 앱</text><text x="62" y="84">배송 조회 요청 · 주문 번호 A-17</text></g></g>
+<path d="M310 261h20l-10 12z" fill="#10594f"/>
+<g transform="translate(20 278)"><rect width="600" height="108" rx="14" fill="#10594f"/><g fill="#fff" font-size="29"><text x="24" y="43" font-weight="bold">3   앱 내부에서 자바 메서드 실행</text><text x="62" y="84">deliveryStatus("A-17") → 배송 중</text></g></g>
+<path d="M310 391h20l-10 12z" fill="#10594f"/>
+<g transform="translate(20 408)"><rect width="600" height="108" rx="14" fill="#fff"/><g fill="#172e47" font-size="29"><text x="24" y="43" font-weight="bold">4   앱 → 모델</text><text x="62" y="84">조회 결과 ‘배송 중’ 전달</text></g></g>
+<path d="M310 521h20l-10 12z" fill="#10594f"/>
+<g transform="translate(20 538)"><rect width="600" height="108" rx="14" fill="#fff"/><g fill="#172e47" font-size="29"><text x="24" y="43" font-weight="bold">5   모델 → 앱</text><text x="62" y="84">“A-17은 배송 중입니다.”</text></g></g>
+</svg>
