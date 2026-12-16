@@ -88,6 +88,24 @@ class DailyBlogTests(unittest.TestCase):
         self.assertIn('class="pagination"', archive)
         self.assertEqual(home.count('class="post-card"'), len(blog.load_posts()) - 1)
 
+    def test_discovery_and_reader_pages(self):
+        posts = blog.load_posts()
+        blog.render(posts)
+        base = 'https://codegrain-lab.github.io/'
+        sitemap = blog.ET.parse(self.public/'sitemap.xml')
+        urls = [node.text for node in sitemap.iterfind('.//{*}loc')]
+        paths = ['', 'archive.html', 'about.html', 'privacy.html', 'contact.html']
+        self.assertCountEqual(urls, [base + path for path in paths + [blog.slug(p) for p in posts]])
+        self.assertIn('Sitemap: ' + base + 'sitemap.xml', (self.public/'robots.txt').read_text())
+        for page in self.public.glob('*.html'):
+            for name in ('privacy.html', 'contact.html', 'about.html'):
+                self.assertIn(f'href="{name}"', page.read_text())
+
+    def test_related_prefers_topic_and_excludes_self(self):
+        posts = [dict(slug=slug, category='Backend') for slug in
+                 ('latest', '2026-12-12-backend', '2026-12-15-backend')]
+        self.assertEqual(blog.related_posts(posts[1], posts), [posts[2], posts[0]])
+
     def test_partial_day_retries_only_missing_category(self):
         frontend = self.posts.parent/'queue/06.json'
         # Both Frontend drafts are withheld on the first run.

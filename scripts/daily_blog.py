@@ -251,7 +251,30 @@ def shell(title,description,body):
     category_links = ''.join(f'<a href="archive.html?category={c}">{c}</a>' for c in CATEGORIES)
     menu = f'<details class="category-menu"><summary aria-label="카테고리 메뉴"><span aria-hidden="true">☰</span></summary><div class="menu-panel"><strong>카테고리</strong><a href="archive.html">전체 글</a>{category_links}<a class="mobile-about" href="about.html">블로그 소개</a></div></details>'
 
-    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="{asset_url('style.css')}">{font_styles}<link rel="stylesheet" href="{asset_url('guide.css')}"><script src="{asset_url('site.js')}" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><div class="footer-identity"><span class="brand">CODEGRAIN<span class="accent">.</span></span><p class="footer-author"><strong>6년차 금융권 웹 개발자</strong><span>현업에서 배우고, 코드로 기록합니다.</span></p></div><span>매일 다섯 분야의 기술 노트 · <a href="about.html">편집 원칙</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
+    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | CODEGRAIN</title><meta name="description" content="{e(description)}"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="{asset_url('style.css')}">{font_styles}<link rel="stylesheet" href="{asset_url('guide.css')}"><script src="{asset_url('site.js')}" defer></script></head><body><a class="skip" href="#main">본문으로 이동</a><header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">C.</span> CODEGRAIN</a><nav aria-label="주 메뉴"><a class="nav-page" href="index.html">홈</a><a class="nav-page" href="archive.html">아카이브</a><a class="nav-page" href="about.html">소개</a><button id="theme" aria-label="테마 변경" type="button">◐</button>{menu}</nav></div></header><main id="main" class="wrap">{body}</main><footer class="wrap"><div class="footer-identity"><span class="brand">CODEGRAIN<span class="accent">.</span></span><p class="footer-author"><strong>6년차 금융권 웹 개발자</strong><span>현업에서 배우고, 코드로 기록합니다.</span></p></div><span><a href="about.html">소개·편집 원칙</a> · <a href="contact.html">문의·오류 제보</a> · <a href="privacy.html">개인정보 처리방침</a> · <a href="feed.xml">RSS</a></span></footer></body></html>'''
+# Ordered reading paths. Missing posts are ignored in partial archives.
+READING_PATHS = [
+    ('2026-12-12-backend', '2026-12-15-backend', '2026-12-16-backend', '2026-12-06'),
+    ('2026-12-08-note', '2026-12-07', '2026-12-14-backend'),
+    ('2026-12-08-git', '2026-12-15-git', '2026-12-09-git'),
+    ('2026-12-11-findev', '2026-12-15-findev', '2026-12-12-findev'),
+    ('2026-12-14-findev', '2026-12-16-findev', '2026-12-10-findev'),
+    ('2026-12-09-frontend', '2026-12-15-frontend', '2026-12-12-frontend'),
+    ('2026-12-10-ai', '2026-12-14-ai', '2026-12-15-ai'),
+    ('2026-12-11-ai', '2026-12-16-ai'),
+    ('2026-12-12-ai', '2026-12-13-ai'),
+    ('2026-12-09-backend', '2026-12-10-backend'),
+]
+
+def related_posts(post, posts):
+    path = next((group for group in READING_PATHS if post['slug'] in group), ())
+    candidates = [other for other in posts if other['slug'] != post['slug']]
+    def rank(other):
+        if other['slug'] in path:
+            return (0, abs(path.index(other['slug']) - path.index(post['slug'])))
+        return (1, other['category'] != post['category'])
+    return sorted(candidates, key=rank)[:2]
+
 def render(posts):
     if not posts: raise SystemExit('No posts to render')
     PUBLIC.mkdir(exist_ok=True)
@@ -277,7 +300,8 @@ def render(posts):
     write(PUBLIC/'index.html',shell('개발자의 기술 노트','FinDev, AI, Git, Backend, Frontend 개발 기술 노트',hero+category_overview+featured+'<section class="listing" id="post-list"><div class="section-head"><h2>지난 글</h2><a href="archive.html">전체 '+str(len(posts))+'편 →</a></div>'+'<div class="post-grid">'+''.join(card(x) for x in posts[1:])+'</div>'+pagination+'</section>'))
     write(PUBLIC/'archive.html',shell('아카이브','모든 기술 노트','<section class="listing" id="post-list"><div class="eyebrow">THE ARCHIVE</div><h1>모든 기록.</h1><p>지금까지 쌓인 '+str(len(posts))+'편의 기술 노트.</p>'+search+findev_intro+'<div class="post-grid">'+cards+'</div>'+pagination+'</section>'))
     for p in posts:
-        body,toc=markdown(p['body']); related=[x for x in posts if x['slug']!=p['slug']]; related.sort(key=lambda x:x['category']==p['category'],reverse=True)
+        body,toc=markdown(p['body'])
+        related = related_posts(p, posts)
         links=''.join(f'<li><a href="{e(s["url"])}" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s.get("source","공식 문서"))} {e(s.get("date",""))}</small></li>' for s in p.get('sources',[]))
         disclosure={'AI 기반 자료 노트':'공개 자료를 바탕으로 공개 AI 모델이 자동 작성한 글입니다. 자동 형식 검사를 통과했지만 기술 사실은 원문을 확인하세요.','편집 기술 노트':'ChatGPT로 미리 작성한 학습용 기술 글입니다. 예제는 설명용이며 실제 운영 경험을 주장하지 않습니다.','실무 경험 기반 기술 노트':'실무 경험에서 얻은 문제를 일반화하고 AI로 편집한 글입니다. 예제와 데이터는 공개용으로 재구성했습니다.','이전 브리핑':'이전 버전에서 자동 편집한 글입니다.'}.get(p['mode'],'공개 자료 기반 기술 노트입니다.')
         t=''.join(f'<li><a href="#{ident}">{e(label)}</a></li>' for ident,label in toc)
@@ -303,10 +327,24 @@ def render(posts):
             f'<div class="disclosure">{e(disclosure)}</div></div></article>'
         )
         if related:
-            content += '<section class="listing"><h2>함께 읽으면 좋은 글</h2><div class="post-grid">' + ''.join(card(x) for x in related[:2]) + '</div></section>'
+            content += '<section class="listing"><h2>함께 읽으면 좋은 글</h2><div class="post-grid">' + ''.join(card(x) for x in related) + '</div></section>'
         write(PUBLIC/slug(p),shell(p['title'],p['description'],content))
-    write(PUBLIC/'about.html',shell('소개','CODEGRAIN 편집 원칙','<div class="article-head"><div class="eyebrow">ABOUT</div><h1>매일 조금씩, 더 깊게.</h1><p>개발 기술을 이해하기 위한 작은 기록 공간.</p></div><article class="prose"><h2>무엇을 기록하나요?</h2><p>FinDev는 금융권 개발자의 실무 개발기를 익명화한 기술 노트입니다. AI, Git, Backend, Frontend에서는 기술의 변화를 다룹니다. 한 편에 한 가지 주제를 중심으로 설명합니다.</p><h2>어떻게 작성하나요?</h2><p>공개 자료를 수집한 뒤 공개 AI 모델로 한국어 노트를 생성하거나, 사전에 준비한 기술 학습 글을 발행합니다. 출처를 남기고 작성 방식을 표시합니다. 형식 검사만으로 사실성을 보장하지는 않으며 가상의 실무 경험을 의도적으로 쓰지 않습니다.</p><h2>발행 원칙</h2><p>한국 시간 기준으로 매일 분야별 한 편씩 발행합니다. 자료가 부족한 분야는 다음 실행에서 다시 시도합니다.</p></article>'))
-    base='https://kim-lockgeun.github.io/devtech-daily/'
+    pages = {
+        'about': ('소개', 'CODEGRAIN 운영자와 글 작성 및 정정 원칙'),
+        'privacy': ('개인정보 처리방침', '테마 저장, 외부 서비스와 공개 문의 안내'),
+        'contact': ('문의·오류 제보', '글의 오류를 알리거나 새 주제를 제안하는 방법'),
+    }
+    for name, (title, description) in pages.items():
+        body = (ROOT/'scripts'/f'{name}.html').read_text(encoding='utf-8')
+        write(PUBLIC/f'{name}.html', shell(title, description, body))
+    base = 'https://codegrain-lab.github.io/'
+    paths = ['', 'archive.html', *(name+'.html' for name in pages), *(slug(post) for post in posts)]
+    urls = ET.Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
+    for path in dict.fromkeys(paths):
+        ET.SubElement(ET.SubElement(urls, 'url'), 'loc').text = base + path
+    ET.indent(urls)
+    write(PUBLIC/'sitemap.xml', ET.tostring(urls, encoding='unicode'))
+    write(PUBLIC/'robots.txt', f'User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n')
     rss=''.join(f'<item><title>{e(p["title"])}</title><link>{base}{slug(p)}</link><guid>{base}{slug(p)}</guid><description>{e(p["description"])}</description></item>' for p in posts[:30]); write(PUBLIC/'feed.xml',f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>CODEGRAIN</title><link>{base}</link><description>개발 기술 노트</description>{rss}</channel></rss>')
     write(PUBLIC/' .nojekyll'.strip(),'')
 def main():
