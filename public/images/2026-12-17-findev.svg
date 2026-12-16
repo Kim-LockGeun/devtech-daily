@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="428" viewBox="0 0 640 428" font-family="sans-serif"><title>두 주소 항목 입력 / 첫 줄 · 상세 위치 → 구분자로 합쳐 분리 / 상세 위치 속 | 도 경계가 됨 → JSON 필드로 전달 / 각 항목의 값 그대로 유지</title><rect width="640" height="428" rx="20" fill="#eff4fa"/>
+<g transform="translate(20 14)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">두 주소 항목 입력</text><text x="24" y="84" font-size="29">첫 줄 · 상세 위치</text></g></g>
+<path d="M306 126h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 150)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">구분자로 합쳐 분리</text><text x="24" y="84" font-size="29">상세 위치 속 | 도 경계가 됨</text></g></g>
+<path d="M306 262h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 286)"><rect width="600" height="106" rx="14" fill="#175b53"/><g fill="#ffffff"><text x="24" y="42" font-size="34" font-weight="bold">JSON 필드로 전달</text><text x="24" y="84" font-size="29">각 항목의 값 그대로 유지</text></g></g>
+</svg>

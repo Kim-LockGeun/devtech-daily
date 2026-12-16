@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="428" viewBox="0 0 640 428" font-family="sans-serif"><title>origin/main / 로컬의 원격 추적 참조 → git push origin main / 원격 이름과 브랜치 분리 → git push --dry-run / 실제 전송 없이 점검</title><rect width="640" height="428" rx="20" fill="#eff4fa"/>
+<g transform="translate(20 14)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">origin/main</text><text x="24" y="84" font-size="29">로컬의 원격 추적 참조</text></g></g>
+<path d="M306 126h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 150)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">git push origin main</text><text x="24" y="84" font-size="29">원격 이름과 브랜치 분리</text></g></g>
+<path d="M306 262h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 286)"><rect width="600" height="106" rx="14" fill="#175b53"/><g fill="#ffffff"><text x="24" y="42" font-size="34" font-weight="bold">git push --dry-run</text><text x="24" y="84" font-size="29">실제 전송 없이 점검</text></g></g>
+</svg>

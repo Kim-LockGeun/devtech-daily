@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="428" viewBox="0 0 640 428" font-family="sans-serif"><title>주 서버에서 상품 수정 / 커밋 뒤 LSN 확보 → 복제 서버에서 WAIT / 로그 재생 위치 확인 → success일 때 조회 / timeout이면 별도 경로 선택</title><rect width="640" height="428" rx="20" fill="#eff4fa"/>
+<g transform="translate(20 14)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">주 서버에서 상품 수정</text><text x="24" y="84" font-size="29">커밋 뒤 LSN 확보</text></g></g>
+<path d="M306 126h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 150)"><rect width="600" height="106" rx="14" fill="#ffffff"/><g fill="#172e47"><text x="24" y="42" font-size="34" font-weight="bold">복제 서버에서 WAIT</text><text x="24" y="84" font-size="29">로그 재생 위치 확인</text></g></g>
+<path d="M306 262h28l-14 18z" fill="#175b53"/>
+<g transform="translate(20 286)"><rect width="600" height="106" rx="14" fill="#175b53"/><g fill="#ffffff"><text x="24" y="42" font-size="34" font-weight="bold">success일 때 조회</text><text x="24" y="84" font-size="29">timeout이면 별도 경로 선택</text></g></g>
+</svg>

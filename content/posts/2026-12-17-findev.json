@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "주소를 구분자로 합쳐 보내면 왜 다시 분리해야 할까?",
+  "description": "주소 필드를 합친 인터페이스를 다루었던 경험을 별도의 가상 데이터와 JSON 구조 예제로 일반화한다.",
+  "body": "나는 여러 주소 입력 필드를 인터페이스에 전달하는 업무에서 각 값을 하나의 문자열로 합쳐 보내고 받은 쪽에서 다시 분리하는 처리를 다룬 적이 있다. 직접 입력한 여러 주소 항목을 넘기면 되는데 화면과 연동 모듈이 서로 합치는 순서와 나누는 규칙을 알고 있어야 했다. 이해를 돕기 위해 실제 업무 대상을 대신해 가상의 배송지 입력 화면을 사용하겠다. 주소 첫 줄과 상세 위치를 각각 입력하고 저장 버튼을 누르는 상황이다.\n\n## 무엇이 달라질까?\n\n당시 나는 주소를 구조화된 필드로 전달하는 방식을 제안했다. 초기 일정상 기존 인터페이스 형식을 유지해야 했으므로 우선 그 방식으로 진행했다. 이후 별도의 인터페이스에서 필드를 나누어 전달하는 사례를 근거로 개선했다. 실제 적용한 필드명과 업무 정보는 공개하지 않는다.\n\n합친 문자열을 해석하는 규칙이 많아지면 송신부와 수신부가 동시에 맞아야 한다. 필드가 분리돼 있으면 각각 어떤 정보를 뜻하는지 이름으로 드러낼 수 있다. 다음 실습에서 그 차이를 확인하자.\n\n![두 주소 항목 입력 / 첫 줄 · 상세 위치 → 구분자로 합쳐 분리 / 상세 위치 속 | 도 경계가 됨 → JSON 필드로 전달 / 각 항목의 값 그대로 유지](images/2026-12-17-findev.svg)\n\n그림. 독립 예제의 주소 데이터를 두 방식으로 전달한 차이다.\n\n## 따라 해보기\n\n아래 데이터와 구분자는 설명용으로 따로 만들었다. 실제 시스템에서 구분자가 포함되어 오류가 났다는 의미는 아니다. 가상 배송 화면에서 첫 줄에는 Maple Street, 상세 위치에는 Building A | Room 2를 입력한 것으로 가정한다. Python 3에서 address.py로 저장해 `python3 address.py`로 실행한다.\n\n```python\nimport json\n\naddress = {\"street\": \"Maple Street\", \"detail\": \"Building A | Room 2\"}\npacked = address[\"street\"] + \"|\" + address[\"detail\"]\nprint(\"split:\", packed.split(\"|\"))\n\npayload = json.dumps(address)\nrestored = json.loads(payload)\nprint(\"fields:\", restored[\"street\"], \"/\", restored[\"detail\"])\nprint(\"same:\", restored == address)\n```\n\n## 결과 해석\n\nPython 3.12.16에서 실행한 결과는 다음과 같다.\n\n```text\nsplit: ['Maple Street', 'Building A ', ' Room 2']\nfields: Maple Street / Building A | Room 2\nsame: True\n```\n\n두 값을 합친 문자열을 모든 구분자 기준으로 분리하면 세 조각이 된다. 이번 가상 규칙에서는 원래 두 필드의 경계와 상세 위치 문자열에 포함된 문자를 구분하기 어렵다. JSON은 각 키와 문자열 값을 별도로 기록하므로 예제에서 원래 상세 위치를 그대로 읽는다.\n\n## 일반적인 설계 확장\n\n이미 운영 중인 문자열 인터페이스는 구분자를 이스케이프하거나 분리 횟수를 제한하는 계약으로도 처리할 수 있다. 구조화된 방식으로 옮길 때는 기존 소비자가 새로운 필드를 읽을 수 있는지 확인하고, 빈 문자열과 null, 필드 생략의 의미를 정해야 한다. JSON을 사용하더라도 필수 필드, 최대 길이, 형식은 서버에서 따로 검증한다. 내가 겪은 업무에서 얻을 수 있는 교훈은 데이터 전달 계약을 설계할 때 수신부가 원래 의미를 복원하기 위해 필요한 조건까지 함께 살펴야 한다는 점이다.",
+  "sources": [
+    {
+      "title": "Python JSON 인코딩과 디코딩",
+      "url": "https://docs.python.org/3.12/library/json.html",
+      "source": "Python",
+      "date": ""
+    },
+    {
+      "title": "문자열 split 공식 문서",
+      "url": "https://docs.python.org/3.12/library/stdtypes.html#str.split",
+      "source": "Python",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "실제 업무 맥락이 궁금하다",
+      "개선 과정 확인",
+      "무엇이 달라질까?"
+    ],
+    [
+      "직접 비교하고 싶다",
+      "따라 해보기",
+      "따라 해보기"
+    ],
+    [
+      "결과가 예상과 다르다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-17",
+  "slug": "2026-12-17-findev",
+  "topic_id": "structured-address"
+}
