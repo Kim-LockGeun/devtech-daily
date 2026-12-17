@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "상위 지역을 선택한 뒤에만 하위 지역을 가져오면 무엇을 확인해야 할까?",
+  "description": "계층형 지역 선택 화면에서 전체 조회를 단계별 조회로 개선한 경험과 가상 비동기 응답 경합 예제를 정리한다.",
+  "body": "나는 계층형 지역을 선택하는 검색 화면에서 처음 진입할 때 상위 지역과 하위 지역 데이터를 전부 가져온 뒤 화면에서 필요한 목록을 가공하는 방식을 다룬 적이 있다. 상위 지역을 선택해야 하위 지역을 결정할 수 있는데도 화면을 열자마자 모든 하위 지역 데이터까지 받아야 했다. 실제 업무 대상을 대신해 가상의 매장 검색 화면을 생각해 보자. 지역을 선택하면 그 아래 동네가 목록에 나타나는 화면이다.\n\n## 무엇이 달라질까?\n\n나는 사용자가 선택한 단계에 해당하는 목록을 Ajax로 조회하도록 바꿨다. Ajax는 페이지 전체를 다시 띄우지 않고 서버와 비동기적으로 데이터를 주고받는 방식이다. 상위 지역 목록을 먼저 제공하고 이후 선택한 지역의 하위 목록을 가져오면 처음에 필요한 데이터와 나중에 필요한 데이터를 구분할 수 있다. 이 방식으로 변경했지만 응답 시간이나 전송량을 수치로 비교할 자료는 없다.\n\n![검색 화면 처음 진입 / 상위 지역 A · B → 사용자가 B를 선택 / B의 하위 목록 요청 → 화면에 B의 동네 표시 / B1 · B2](images/2026-12-18-findev.svg)\n\n그림. 가상 매장 검색 화면에서 필요한 시점에 하위 지역을 가져오는 순서다.\n\n## 따라 해보기\n\n아래는 실제 시스템과 무관한 가상 데이터다. A 지역에 동네 A1과 A2, B 지역에 B1과 B2가 있다고 가정한다. 처음 진입했을 때 하위 목록을 받지 않고, 지역을 선택한 뒤 필요한 데이터만 요청하는 흐름을 Node.js에서 비교한다.\n\n```js\nconst data = { A: ['A1', 'A2'], B: ['B1', 'B2'] };\nconst regions = Object.keys(data);\n\nconsole.log('all:', JSON.stringify(data));\nconsole.log('initial:', JSON.stringify(regions));\nfunction readDistricts(region) {\n  return Promise.resolve(data[region] || []);\n}\nconsole.log('selected B:', await readDistricts('B'));\n```\n\n코드를 regions.mjs로 저장한 뒤 `node regions.mjs`를 실행한다.\n\n## 결과 해석\n\nNode.js 24.24.0에서 확인한 출력은 아래와 같다.\n\n```text\nall: {\"A\":[\"A1\",\"A2\"],\"B\":[\"B1\",\"B2\"]}\ninitial: [\"A\",\"B\"]\nselected B: [ 'B1', 'B2' ]\n```\n\n가상의 첫 번째 방식은 하위 지역까지 포함된 전체 데이터를 읽어야 한다. 단계별 방식은 처음에는 지역 이름만 확인하고 B를 선택한 시점에 B의 하위 목록을 가져온다. 이 코드는 호출을 Promise로 모의한 것이며 실제 서버나 네트워크의 속도를 측정하지 않았다.\n\n## 일반적인 설계 확장\n\n단계별 조회에서 추가로 고려할 문제가 있다. 사용자가 A를 선택한 직후 B로 바꾸면 느린 A 응답이 B의 응답 이후 도착할 수 있다. 이 문제는 당시 실제 장애로 확인한 사례가 아니라 별도로 만든 설계 검토 상황이다. 현재 선택한 지역과 요청 지역이 일치하는지, 같은 지역을 다시 선택한 경우에도 최신 요청인지 확인한 뒤 화면을 갱신한다. 다음은 응답 순서를 직접 정한 독립 실습이다. race.mjs로 저장하고 `node race.mjs`를 실행한다.\n\n```js\nasync function simulate(guard) {\n  let latest = 0;\n  let displayed;\n  const finish = {};\n  function read(region) {\n    return new Promise(resolve => {\n      finish[region] = resolve;\n    });\n  }\n  async function select(region) {\n    const requestId = ++latest;\n    const districts = await read(region);\n    if (!guard || requestId === latest) {\n      displayed = districts;\n    }\n  }\n  const a = select('A');\n  const b = select('B');\n  finish.B(['B1', 'B2']);\n  await b;\n  finish.A(['A1', 'A2']);\n  await a;\n  return displayed;\n}\nconsole.log('without guard:', await simulate(false));\nconsole.log('with guard:', await simulate(true));\n```\n\nNode.js 24.24.0에서 최신 요청 검사 없이 실행하면 최종 화면에는 A1과 A2가 남았고, 검사를 적용하면 B1과 B2가 유지됐다. 동일한 응답 순서에서 화면 갱신 조건만 바꾼 결과다. 실제 Fetch API에서는 AbortController로 이전 요청을 취소할 수도 있지만 서버 작업까지 반드시 중단되는 것은 아니다. 초기 데이터 전송량이 줄더라도 선택을 바꿀 때 추가 요청이 늘 수 있으므로 캐시, 선택 중 로딩 표시, 실패 시 안내를 함께 검토해야 한다.",
+  "sources": [
+    {
+      "title": "Using Fetch",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "source": "MDN",
+      "date": ""
+    },
+    {
+      "title": "AbortController.abort",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "지역 목록을 처음부터 전부 조회하고 있다",
+      "핵심 원리 확인",
+      "무엇이 달라질까?"
+    ],
+    [
+      "단계별 조회에서 가져오는 데이터를 비교하고 싶다",
+      "실습 시작",
+      "따라 해보기"
+    ],
+    [
+      "상위 지역을 빠르게 바꾸었을 때 무엇을 확인해야 할지 궁금하다",
+      "적용 시 점검",
+      "일반적인 설계 확장"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-18",
+  "slug": "2026-12-18-findev",
+  "topic_id": "lazy-filter"
+}
