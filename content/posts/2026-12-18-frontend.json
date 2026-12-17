@@ -1,0 +1,40 @@
+{
+  "category": "Frontend",
+  "title": "WebGPU가 있는 브라우저에서 왜 어댑터를 얻지 못할까?",
+  "description": "Chrome 157~160 공식 변경 소개를 바탕으로 앱 내 WebView에서 WebGPU 어댑터가 없을 때 화면을 대체하는 방법이다.",
+  "body": "웹 기반 이미지 미리보기 기능에 GPU를 활용했는데 같은 페이지가 브라우저에서는 동작하고 앱 안의 WebView에서는 빈 화면만 보인다고 하자. WebGPU는 브라우저에서 그래픽 렌더링과 계산을 수행하는 API다. API 객체가 있는지 확인했더라도 그래픽 장치를 요청하기 위한 어댑터 객체를 얻지 못할 수 있다.\n\n## 무엇이 달라질까?\n\nGoogle은 2026년 12월 15일 Chrome 157~160의 WebGPU 변경 소개에서 Android WebView가 인스턴스별 웹 그래픽 기능을 끌 수 있게 됐다고 설명했다. AndroidX WebKit의 WEB_GRAPHICS_ENABLED 기능이 지원될 때 setWebGraphicsEnabled 설정을 사용한다. 기본값은 활성화이며 꺼진 경우 WebGL 1과 2도 함께 비활성화된다. 이때 navigator.gpu.requestAdapter()가 반환한 Promise는 null로 이행되며 콘솔에 경고가 남는다. 공개 소개는 버전 범위를 다루므로 특정 앱에서는 AndroidX와 WebView의 기능 지원 여부를 확인해야 한다.\n\n![WebGPU 객체 확인 / 없으면 기본 화면 → requestAdapter 실행 / null이면 기본 화면 → 어댑터를 확보했다면 / 장치 요청 단계 진행](images/2026-12-18-frontend.svg)\n\n그림. WebGPU 객체 유무와 어댑터 확보 여부를 별도로 확인한다.\n\n## 따라 해보기\n\n실제 GPU 또는 WebView가 없어도 화면 분기 코드를 비교해 보자. 다음 코드를 preview.mjs로 저장하여 Node.js 20 이상에서 `node preview.mjs`로 실행한다. 브라우저의 navigator.gpu 대신 가상 객체를 전달한다.\n\n```js\nasync function previewMode(gpu) {\n  if (!gpu) return 'basic';\n  const adapter = await gpu.requestAdapter();\n  return adapter ? 'gpu-candidate' : 'basic';\n}\n\nconsole.log(await previewMode(undefined));\nconsole.log(await previewMode({\n  requestAdapter: async () => null\n}));\nconsole.log(await previewMode({\n  requestAdapter: async () => ({})\n}));\n```\n\n## 결과 해석\n\nNode.js 24.24.0에서 실행하면 basic, basic, gpu-candidate가 차례로 출력된다. 첫 번째는 WebGPU 객체가 없는 상황이고 두 번째는 객체는 있으나 어댑터가 없는 경우다. 기본 미리보기 화면은 일반 이미지 표시처럼 GPU 초기화에 의존하지 않는 기능으로 설계할 수 있다. 세 번째는 어댑터 확보 다음 단계로 진행하는 경우를 나타낸다. 실제 장치 확보나 렌더링 성공은 아직 확인하지 않은 상태다.\n\n이 코드는 분기 로직을 확인하기 위한 모의 실습이다. 실제 Chrome이나 Android WebView의 새 설정을 실행한 결과는 아니다. 실제 브라우저에서 navigator.gpu 객체가 존재하는지 확인한 뒤 requestAdapter()의 반환 결과를 살핀다. 보안 컨텍스트(예: HTTPS)가 필요하고 기기나 브라우저 지원 여부에 따라 결과가 다르다.\n\n## 화면에 적용할 때\n\n어댑터를 얻었더라도 requestDevice()에서 장치 요청이 실패하거나 이후 장치가 손실될 수 있다. 그래픽 초기화 전체의 오류 처리를 두고 기본 화면으로 전환할 수 있도록 한다. 앱에 웹 그래픽 비활성화 정책이 있을 경우 프런트엔드에서 강제로 활성화하려 하지 않고 앱 담당자와 지원 범위를 확인한다. WebGL도 함께 꺼질 수 있으므로 WebGL을 무조건 대체 경로로 가정하면 안 된다.",
+  "sources": [
+    {
+      "title": "Chrome 157~160 WebGPU 공식 변경 소개",
+      "url": "https://developer.chrome.com/blog/new-in-webgpu-157-160",
+      "source": "Google",
+      "date": "2026-12-15"
+    },
+    {
+      "title": "GPU.requestAdapter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/GPU/requestAdapter",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "WebView에서 GPU 초기화가 안 된다",
+      "핵심 원리 확인",
+      "무엇이 달라질까?"
+    ],
+    [
+      "WebGPU 지원 여부별 화면 분기를 비교하고 싶다",
+      "실습 시작",
+      "따라 해보기"
+    ],
+    [
+      "어댑터 확보 후에도 화면이 나오지 않는다",
+      "적용 시 점검",
+      "화면에 적용할 때"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-18",
+  "slug": "2026-12-18-frontend"
+}

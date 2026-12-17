@@ -1,0 +1,46 @@
+{
+  "category": "Git",
+  "title": "같은 저장소의 worktree마다 Git 작성자 이름을 다르게 설정할 수 있을까?",
+  "description": "Git 2.56에서 추가된 worktree 경로 조건으로 체크아웃 위치에 따라 설정 파일을 읽는 방법을 비교한다.",
+  "body": "하나의 저장소에서 기능 개발용 디렉터리와 리뷰용 디렉터리를 나눠 작업한다고 하자. git worktree로 두 디렉터리가 같은 저장소를 공유할 때, 체크아웃한 위치에 따라 커밋 작성자 이름을 다르게 설정하려면 어떻게 해야 할까? Git 설정 파일을 매번 수정하면 다른 작업 디렉터리에도 영향을 줄 수 있다.\n\n## 무엇이 달라질까?\n\n2026년 9월 28일 공개된 Git 2.56은 조건부 설정 읽기인 includeIf에 worktree 경로 조건을 추가했다. 기존 gitdir 조건은 Git 내부 관리 디렉터리의 위치를 비교한다. 새 worktree 조건은 실제 체크아웃된 작업 트리의 최상위 디렉터리 경로를 비교한다. 따라서 연결된 worktree에서 체크아웃 위치에 따라 별도 설정을 적용하려는 경우에 쓸 수 있다.\n\n![공통 저장소 설정 / Default Demo → secondary 경로 일치 / review.inc 읽기 → secondary의 작성자 이름 / Review Demo](images/2026-12-18-git.svg)\n\n그림. 동일 저장소라도 작업 트리 경로에 따라 읽는 설정이 달라진다.\n\n## 따라 해보기\n\nGit 2.56 계열과 POSIX 셸을 사용한다. 아래 명령은 임시 저장소의 로컬 설정만 변경한다. 사용자 전체의 Git 설정 파일은 수정하지 않는다.\n\n```bash\nroot=$(mktemp -d)\ncd \"$root\"\ngit init -b main project\ngit -C project -c user.name=Demo -c user.email=demo@example.invalid commit --allow-empty -m base\ngit -C project worktree add -b review \"$root/secondary\"\nprintf '[user]\n  name = Review Demo\n' > \"$root/review.inc\"\ngit -C project config --local user.name 'Default Demo'\ngit -C project config --local \"includeIf.worktree:$root/secondary.path\" \"$root/review.inc\"\n\ngit -C project config user.name\ngit -C secondary config user.name\ngit -C secondary config --show-origin user.name\n```\n\n## 결과 해석\n\nGit 2.56.1에서 project에서는 Default Demo, secondary에서는 Review Demo가 출력됐다. 세 번째 명령은 임시 디렉터리의 review.inc 파일과 Review Demo를 보여 준다. 설정을 어떤 파일에서 읽었는지 확인할 때 유용하다.\n\n두 작업 트리가 저장소의 공통 설정을 공유하고 있어도 조건에 맞는 secondary에서만 review.inc가 읽힌다. includeIf에서 가져오는 항목은 해당 지점에 포함되어 적용되므로 이후 다른 파일이나 더 높은 우선순위에서 같은 설정을 지정하면 결과가 달라질 수 있다.\n\n## 실제 저장소에 적용할 때\n\n실제 프로젝트에서는 `git rev-parse --show-toplevel`로 작업 트리의 위치를 확인하고 `git config --show-origin user.name`과 user.email을 각각 확인한 다음 커밋한다. 조건은 심볼릭 링크를 해석한 실제 위치를 기준으로 비교한다. 이 기능을 지원하지 않는 버전에는 별도 worktree 설정 기능 등을 검토한다. 작성자 설정은 GitHub 인증 계정을 바꾸거나 원격 접근 권한을 변경하지 않는다.",
+  "sources": [
+    {
+      "title": "Git 2.56 릴리스 노트",
+      "url": "https://github.com/git/git/blob/master/Documentation/RelNotes/2.56.0.adoc",
+      "source": "Git",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "Git 2.56 소개",
+      "url": "https://blog.github.com/open-source/git/highlights-from-git-2-56/",
+      "source": "GitHub",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git config 조건부 include",
+      "url": "https://git-scm.com/docs/git-config",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "작업 폴더별로 작성자 이름을 바꾸고 싶다",
+      "핵심 원리 확인",
+      "무엇이 달라질까?"
+    ],
+    [
+      "로컬 저장소에서 조건부 설정을 시험하고 싶다",
+      "실습 시작",
+      "따라 해보기"
+    ],
+    [
+      "설정이 어느 파일에서 읽혔는지 궁금하다",
+      "적용 시 점검",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-18",
+  "slug": "2026-12-18-git"
+}

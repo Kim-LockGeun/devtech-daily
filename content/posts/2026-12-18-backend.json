@@ -1,0 +1,46 @@
+{
+  "category": "Backend",
+  "title": "Spring에서 주입하는 곳이 없는 빈은 지워도 될까?",
+  "description": "Spring Tools 5.5의 빈 사용처 검사에서 주입 관계가 비어 있을 때 직접 조회와 프레임워크 호출을 점검하는 방법이다.",
+  "body": "오래된 보고서 생성 기능을 정리하면서 더 이상 쓰지 않는 것처럼 보이는 서비스 빈을 찾아 삭제하려고 한다. 생성자나 필드에 이 빈을 주입받는 코드가 하나도 없다면 삭제해도 괜찮을까? Spring의 빈은 컨테이너가 관리하는 객체다. 다른 빈으로 주입되는 경우 외에도 이름을 지정해 직접 찾거나 프레임워크가 호출할 수 있다.\n\n## 무엇이 달라질까?\n\n2026년 12월 17일 Spring 공식 블로그는 Spring Tools 5.5의 코딩 에이전트용 도구를 실제 사례로 소개했다. 그중 getBeanUsageInfo는 프로젝트 인덱스에서 빈 타입이 주입되는 위치를 찾는 데 쓰인다. 결과가 비어 있어도 해당 빈의 모든 실행 경로가 없다는 의미는 아니다. 예를 들어 컨트롤러나 스케줄 작업은 프레임워크가 실행할 수 있고 ApplicationContext.getBean으로 직접 찾는 코드도 주입 목록에서 놓칠 수 있다.\n\n![빈 주입처 검색 / 검색된 위치가 없음 → 실행 경로를 추가 조사 / 직접 조회 · 웹 · 스케줄러 → 테스트 후 삭제 판단 / 빈 제거 시 동작 비교](images/2026-12-18-backend.svg)\n\n그림. 주입처가 없는 빈도 다른 실행 경로에서 사용될 수 있다.\n\n## 따라 해보기\n\n이 차이를 확인할 수 있는 독립 Java 예제를 만든다. JDK 17 이상과 Spring Framework 6.2.7의 spring-context 및 전이 의존성이 필요하다. Maven 프로젝트의 pom.xml에서 dependencies 안에 아래 의존성을 추가한다.\n\n```xml\n<dependency>\n  <groupId>org.springframework</groupId>\n  <artifactId>spring-context</artifactId>\n  <version>6.2.7</version>\n</dependency>\n```\n 아래는 BeanLookup.java 소스다. Spring Tools나 모델은 호출하지 않는다.\n\n```java\nimport org.springframework.context.support.GenericApplicationContext;\nimport org.springframework.beans.factory.NoSuchBeanDefinitionException;\n\nclass BeanLookup {\n  static class ReportFormatter {\n    String format() { return \"weekly report\"; }\n  }\n  public static void main(String[] args) {\n    try (var context = new GenericApplicationContext()) {\n      if (args.length == 0) {\n        context.registerBean(\"formatter\", ReportFormatter.class);\n      }\n      context.refresh();\n      try {\n        System.out.println(context.getBean(\"formatter\",\n            ReportFormatter.class).format());\n      } catch (NoSuchBeanDefinitionException ex) {\n        System.out.println(\"formatter missing\");\n      }\n    }\n  }\n}\n```\n\n예를 들어 Maven 프로젝트에서 `mvn dependency:copy-dependencies -DoutputDirectory=lib`로 의존성 jar를 lib에 모았다면 프로젝트 루트에 BeanLookup.java를 저장하고 그 위치에서 `java -cp 'lib/*' BeanLookup.java`와 `java -cp 'lib/*' BeanLookup.java remove`를 각각 실행한다. 두 번째 명령은 빈을 등록하지 않는 상황을 재현한다.\n\n## 결과 해석\n\nOpenJDK 21과 Spring Framework 6.2.7에서 첫 실행은 weekly report, 두 번째 실행은 formatter missing을 출력했다. 다른 빈이 ReportFormatter를 주입받지는 않지만 실행 시 직접 조회하는 코드가 존재한다. 빈이 사라져도 컨텍스트 초기화 자체는 성공하고 그 후에 조회가 실패할 수 있다는 예다. 이 실습에서 확인한 범위는 Spring 컨테이너의 직접 조회 동작이다. Spring Tools의 인덱싱 결과를 직접 확인한 것은 아니다.\n\n## 코드 정리에 적용할 때\n\nSpring Tools가 연결된 프로젝트에서는 빈 주입처와 request mapping, 스케줄러 등록을 함께 살핀다. 인덱싱이 아직 진행 중인지 확인하고 빈 이름이나 타입을 사용하는 직접 조회도 소스에서 찾는다. 조건부 설정이나 다른 모듈에서의 사용도 검토한다. 제거하기로 결정했다면 기존 요청과 배치 작업을 테스트하여 동작에 영향이 있는지 확인한다. 주입 관계 검색은 삭제 후보를 찾는 출발점으로 쓰면 좋다.",
+  "sources": [
+    {
+      "title": "Spring Tools 사용 사례",
+      "url": "https://spring.io/blog/2026/12/17/spring-tools-for-all-your-agents/",
+      "source": "Spring",
+      "date": "2026-12-17"
+    },
+    {
+      "title": "Spring IoC 컨테이너",
+      "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/basics.html",
+      "source": "Spring",
+      "date": ""
+    },
+    {
+      "title": "GenericApplicationContext",
+      "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/support/GenericApplicationContext.html",
+      "source": "Spring",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "주입처가 없는 빈을 정리하려 한다",
+      "핵심 원리 확인",
+      "무엇이 달라질까?"
+    ],
+    [
+      "직접 조회하는 빈을 지워 보면 어떻게 되는지 궁금하다",
+      "실습 시작",
+      "따라 해보기"
+    ],
+    [
+      "삭제 전 확인할 항목이 궁금하다",
+      "적용 시 점검",
+      "코드 정리에 적용할 때"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-18",
+  "slug": "2026-12-18-backend"
+}
