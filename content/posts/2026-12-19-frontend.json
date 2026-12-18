@@ -1,0 +1,34 @@
+{
+  "category": "Frontend",
+  "title": "WebMCP 도구 목록을 JSON으로 변환했는데 왜 빈 객체만 나올까?",
+  "description": "Chrome 160에서 WebMCP 도구 반환 타입이 인터페이스로 바뀌면서 필요한 속성을 명시적으로 읽어야 하는 이유를 살펴본다.",
+  "body": "웹 페이지에서 브라우저 에이전트가 사용할 도구를 등록하는 WebMCP를 실험한다고 하자. 등록된 도구 목록을 개발자 콘솔에 JSON으로 출력했는데 이름과 설명 대신 빈 객체만 나온다면 등록 자체에 실패한 걸까? Chrome 160의 실험용 API에서는 반환 객체의 구조가 바뀌므로 출력 방법부터 확인해야 한다.\n\n## 무엇이 달라졌을까?\n\nChrome 공식 변경 안내는 12월 14일 갱신되었으며 Chrome 160.0.8173.0부터 getTools()가 기존 사전형 데이터 대신 Tool 인터페이스 객체를 반환한다고 설명한다. 새 반환값의 속성은 이름을 직접 지정해 읽을 수 있지만 JSON.stringify나 객체 펼침 연산자로 그대로 복사하면 필요한 정보가 사라질 수 있다. 기존 window 속성은 source로 변경되며 스키마 등의 미지정 값은 null이 될 수 있다.\n\n![getTools가 반환한 Tool 객체를 그대로 JSON 변환하면 빈 객체가 나오고 이름과 설명을 선택하여 일반 객체로 만들면 정보를 확인할 수 있는 흐름](images/2026-12-19-frontend.svg)\n\n그림. Tool 객체 자체의 직렬화와 속성 선택을 비교한다.\n\n## 따라 해보기\n\n해당 버전에서 WebMCP 실험 기능(공식 문서의 오리진 트라이얼 등)을 사용할 수 있고 WebMCP 도구가 이미 등록된 테스트 페이지에서 개발자 콘솔을 연다. WebMCP는 아직 실험 단계이므로 실제 사용 여부는 브라우저 버전과 기능 활성화 조건에 따라 달라진다. 아래 코드는 도구를 실행하지 않고 이름과 설명만 읽는다.\n\n```js\nif (typeof document.modelContext?.getTools === 'function') {\n  const tools = await document.modelContext.getTools();\n  console.log(JSON.stringify(tools[0]));\n  console.log(tools.map(({name, description}) =>\n    ({name, description})));\n} else {\n  console.log('WebMCP unavailable');\n}\n```\n\n## 결과 해석\n\n공식 변경 문서에 따르면 Tool 객체 자체의 JSON 직렬화 결과는 빈 객체인 반면 명시적으로 속성을 선택해 만든 일반 객체에는 이름과 설명이 들어간다. 도구가 한 개도 등록되지 않은 페이지에서는 첫 출력이 undefined이고 배열은 비어 있으므로 별도로 구분해야 한다. 위 브라우저 API를 실제 실행하지 않았으며 문서상 기대 결과를 제시했다.\n\n## 적용 시 주의할 점\n\n이 변화는 반환 타입의 변화이지 도구가 등록되지 않았다는 뜻은 아니다. 이전 Chrome 버전과 동시에 대응해야 하는 경우 필요한 필드를 명시적으로 읽고 source를 읽을 때 이전 window 속성을 고려한다. 도구의 source는 문서의 창 객체이므로 보고용 JSON에 그대로 담지 않는다. 실험 기능에서 안정 버전으로 전환할 때 변경 문서를 다시 확인한다.",
+  "sources": [
+    {
+      "title": "WebMCP API 업데이트",
+      "url": "https://developer.chrome.com/docs/ai/webmcp/updates",
+      "source": "Chrome for Developers",
+      "date": "2026-12-14"
+    }
+  ],
+  "guide_choices": [
+    [
+      "도구 정보가 빈 객체로 출력된다",
+      "반환 타입 변경",
+      "무엇이 달라졌을까?"
+    ],
+    [
+      "콘솔에서 이름과 설명을 비교한다",
+      "실습",
+      "따라 해보기"
+    ],
+    [
+      "빈 도구 목록인지 판단하고 싶다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-19",
+  "slug": "2026-12-19-frontend"
+}
