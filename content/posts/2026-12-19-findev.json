@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "기존 지역 공통 목록이 원본 데이터와 맞지 않을 때 검색 필터를 어떻게 만들었을까?",
+  "description": "지역 표기가 맞지 않는 원본 데이터를 그룹화해 검색 필터를 구성했던 경험과 독립적인 SQL 예제를 살펴본다.",
+  "body": "나는 지역 검색 필터를 구성하는 업무에서 기존 공통 지역 데이터의 표기가 새로 제공된 원본 데이터와 맞지 않는 문제를 다룬 적이 있다. 기존 목록을 그대로 검색 조건으로 쓰기에는 원본과 지역 표기가 어긋났다. 실제 업무 대상은 공개하지 않고, 같은 문제를 가상의 매장 검색 화면으로 바꾸어 설명한다. 매장 데이터에 기록된 지역명과 기존 선택 목록의 명칭이 다르면 사용자가 실제 매장을 찾기 어려울 수 있다.\n\n## 왜 원본 데이터를 그룹화했을까?\n\n당시 새 지역 테이블을 설계하고 승인받는 일정이 촉박했다. 나는 신규 원본에서 지역별로 그룹을 만들고 검색에 사용할 목록을 구성하는 접근을 선택했다. 실제로 존재하는 원본의 지역 표기를 목록에 활용하기 위한 선택이다. 당시 처리 시간이나 데이터 건수는 공개하지 않으며 성능 개선 수치를 주장하지 않는다.\n\n![매장 원본에서 빈 지역을 제외한 뒤 지역명을 그룹화하여 남부와 북부에 두 행씩 있는 검색 필터를 만드는 모습](images/2026-12-19-findev.svg)\n\n그림. 가상 매장 원본에서 지역 선택지를 도출하는 흐름이다.\n\n## 따라 해보기\n\n다음은 실제 업무와 무관한 가상 매장 데이터다. Python 3의 sqlite3 표준 라이브러리로 메모리 데이터베이스를 만들어 지역별 매장 건수를 조회한다. 파일을 filter_demo.py로 저장하고 python filter_demo.py를 실행한다.\n\n```python\nimport sqlite3\n\ndb = sqlite3.connect(':memory:')\ndb.executescript(\"\"\"\nCREATE TABLE shops(region TEXT);\nINSERT INTO shops VALUES\n ('북부'), ('북부'), ('남부'), ('남부'), (NULL), ('');\n\"\"\")\nsql = \"\"\"\nSELECT region, count(*)\nFROM shops\nWHERE region IS NOT NULL AND trim(region) <> ''\nGROUP BY region\nORDER BY region\n\"\"\"\nprint(db.execute(sql).fetchall())\n```\n\n## 결과 해석\n\nSQLite 3.55.0에서 실행한 결과는 [('남부', 2), ('북부', 2)]였다. NULL과 빈 문자열, 공백만 있는 값을 필터에서 제외한 뒤 지역명이 같은 행을 그룹화해 두 가지 지역 선택지를 얻었다. count(*)는 지역별 행 수를 센다. 결과 순서를 명시하려고 ORDER BY를 사용했다. 실제 업무의 DB나 쿼리를 재현한 것은 아니다.\n\n## 일반적인 설계 확장\n\n같은 지역을 뜻하는 서로 다른 이름, 예를 들어 북부와 북부권은 이 SQL에서 별개 그룹이다. 원본 표기대로 선택지를 만드는 방법과 명칭을 정규화하는 방법을 구별해야 한다. 공통 명칭을 유지하거나 상하위 지역 관계를 관리해야 한다면 별도의 매핑이나 기준 테이블이 필요할 수 있다. 그룹화는 조회할 때 부하가 발생할 수 있으므로 실제 환경에서는 실행 계획, 인덱스, 필터 갱신 주기와 결과 누락을 검토한다. 원본 데이터를 활용한 접근은 일정 제약에 대응할 수 있지만 정규화 설계 자체를 대체하지는 않는다.",
+  "sources": [
+    {
+      "title": "SQLite SELECT 설명",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "source": "SQLite",
+      "date": ""
+    },
+    {
+      "title": "PostgreSQL GROUP BY와 HAVING",
+      "url": "https://www.postgresql.org/docs/17/queries-table-expressions.html",
+      "source": "PostgreSQL",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "검색 필터와 원본의 표기가 다르다",
+      "업무 맥락",
+      "왜 원본 데이터를 그룹화했을까?"
+    ],
+    [
+      "SQL로 선택지를 만들고 싶다",
+      "가상 예제",
+      "따라 해보기"
+    ],
+    [
+      "그룹화가 해결하는 범위가 궁금하다",
+      "설계 확장",
+      "일반적인 설계 확장"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-19",
+  "slug": "2026-12-19-findev",
+  "topic_id": "group-by-filter"
+}

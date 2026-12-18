@@ -1,0 +1,46 @@
+{
+  "category": "Git",
+  "title": "하위 폴더에서 Git 내부 관리 디렉터리 경로를 상대 경로로 얻을 수 있을까?",
+  "description": "Git 2.56에서 git repo info에 추가한 절대·상대 경로 항목으로 저장소 검사 스크립트의 경로 기준을 확인한다.",
+  "body": "저장소의 src 폴더 안에서 검사 스크립트를 실행할 때 현재 폴더만 기준으로 .git을 찾으면 저장소의 관리 디렉터리를 제대로 찾지 못할 수 있다. Git의 관리 디렉터리가 어디에 있는지 직접 조회하고, 절대 경로와 현재 위치 기준 상대 경로 중 필요한 형태를 선택할 수 있다.\n\n## 무엇이 달라졌을까?\n\n2026년 9월 28일 공개된 Git 2.56의 git repo info 명령은 gitdir와 commondir에 대해 절대 경로와 상대 경로를 제공하는 키를 추가했다. gitdir는 현재 저장소의 Git 관리 디렉터리이며 commondir는 여러 작업 트리가 공유하는 공통 관리 디렉터리다. 일반 저장소에서는 두 위치가 같을 수 있다. 작업 폴더를 기준으로 경로를 계산하는 스크립트라면 relative 항목을 이용할 수 있다.\n\n![project의 .git 디렉터리와 src 위치, src에서 관리 디렉터리까지의 상대 경로 ../.git](images/2026-12-19-git.svg)\n\n그림. src에서 한 단계 상위에 있는 Git 관리 디렉터리를 조회한다.\n\n## 따라 해보기\n\nGit 2.56 계열과 POSIX 셸에서 실행한다. 아래 명령은 임시 디렉터리에 별도의 저장소를 만들기 때문에 실제 작업 중인 저장소를 수정하지 않는다.\n\n```bash\nr=$(mktemp -d)\ngit init -q \"$r/project\"\nmkdir -p \"$r/project/src\"\ngit -C \"$r/project/src\" repo info \\\n  path.gitdir.absolute \\\n  path.gitdir.relative \\\n  path.commondir.relative\n```\n\n## 결과 해석\n\nGit 2.56.1로 실행한 결과, 첫 항목은 임시 디렉터리 아래 project/.git의 절대 경로를 반환했다. 나머지 두 항목은 각각 ../.git이었다. 명령을 실행하는 현재 위치가 project/src이기 때문에 한 단계 상위의 .git을 가리킨다. 임시 디렉터리 이름은 실행할 때마다 달라진다.\n\n## 스크립트에 적용할 때\n\n절대 경로는 다른 위치에서 해당 디렉터리를 참조해야 할 때 적합하고 상대 경로는 동일한 기준 위치에서 경로를 조합할 때 쓸 수 있다. 상대 경로를 변수에 저장한 뒤 작업 디렉터리를 변경하면 의미가 달라질 수 있으므로 주의한다. 경로에 공백 등이 포함될 수 있어 셸에서 경로를 인용해야 한다. 단순히 저장소 최상위 작업 폴더가 필요하다면 git rev-parse --show-toplevel이 더 적합하다. Git 관리 파일을 직접 수정하는 대신 필요한 경우 공식 Git 명령으로 참조와 설정을 관리한다.",
+  "sources": [
+    {
+      "title": "Git 2.56 릴리스 노트",
+      "url": "https://github.com/git/git/blob/master/Documentation/RelNotes/2.56.0.adoc",
+      "source": "Git",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "Git 2.56 소개",
+      "url": "https://blog.github.com/open-source/git/highlights-from-git-2-56/",
+      "source": "GitHub",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git repo 공식 문서",
+      "url": "https://git-scm.com/docs/git-repo.html",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "관리 디렉터리 경로가 필요하다",
+      "새로운 키",
+      "무엇이 달라졌을까?"
+    ],
+    [
+      "하위 폴더에서 확인하고 싶다",
+      "임시 저장소 실습",
+      "따라 해보기"
+    ],
+    [
+      "절대 경로와 상대 경로를 비교한다",
+      "결과 확인",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-19",
+  "slug": "2026-12-19-git"
+}
