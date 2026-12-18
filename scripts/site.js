@@ -1,3 +1,21 @@
+// Display verified aggregate counts only. Never substitute fabricated numbers.
+(async()=>{
+  const box = document.querySelector('#visitor-stats');
+  if (!box) return;
+  try {
+    const response = await fetch('visitor-stats.json', {cache:'no-cache'});
+    if (!response.ok) return;
+    const data = await response.json();
+    if (!Number.isSafeInteger(data.today) || !Number.isSafeInteger(data.total) ||
+        data.today < 0 || data.total < data.today || data.total < 1 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(data.date) || !/^\d{4}-\d{2}-\d{2}$/.test(data.since) || typeof data.updated !== 'string' || !Number.isFinite(Date.parse(data.updated))) return;
+    const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+    const dailyLabel = data.date === today ? '오늘 방문자' : data.date + ' 방문자';
+    box.textContent = dailyLabel + ' ' + data.today.toLocaleString('ko-KR') + '명 · 누적 방문자 ' + data.total.toLocaleString('ko-KR') + '명 (' + data.since + '부터, ' + new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).format(new Date(data.updated)) + ' 갱신 · 동의한 방문 기준)';
+    box.style.display = 'block';
+    box.hidden = false;
+  } catch { /* No data, no counter. */ }
+})();
 // Optional analytics: no Google tag is loaded before explicit consent.
 (()=>{
   const id = 'G-MYP2QD3DM5';
