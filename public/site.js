@@ -1,3 +1,58 @@
+// Optional analytics: no Google tag is loaded before explicit consent.
+(()=>{
+  const id = 'G-MYP2QD3DM5';
+  const key = 'codegrain-analytics-consent';
+  const allow = document.querySelector('#analytics-allow');
+  const deny = document.querySelector('#analytics-deny');
+  const status = document.querySelector('#analytics-status');
+  if (!allow || !deny || !status) return;
+  let choice = null;
+  try { choice = localStorage.getItem(key); } catch {}
+  let loaded = false;
+  function start() {
+    if (loaded || location.hostname !== 'codegrain-lab.github.io') return;
+    loaded = true;
+    window['ga-disable-' + id] = false;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){ window.dataLayer.push(arguments); };
+    window.gtag('consent', 'default', {analytics_storage:'granted', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'});
+    window.gtag('js', new Date());
+    window.gtag('config', id, {allow_google_signals:false, allow_ad_personalization_signals:false, page_location:location.origin + location.pathname, page_referrer:document.referrer ? new URL(document.referrer).origin : ''});
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(tag);
+  }
+  function show() {
+    allow.hidden = choice === 'granted';
+    deny.hidden = choice === 'denied';
+    status.textContent = choice === 'granted' ? ' 방문 분석 허용됨' : choice === 'denied' ? ' 방문 분석 거부됨' : ' 선택 사항 · 개인정보 처리방침 참고';
+  }
+  function setChoice(value) {
+    choice = value;
+    try { localStorage.setItem(key, value); } catch {}
+    if (value === 'granted') start();
+    else {
+      window['ga-disable-' + id] = true;
+      if (loaded) {
+        for (const cookie of document.cookie.split(';')) {
+          const name = cookie.split('=')[0].trim();
+          if (name === '_ga' || name.startsWith('_ga_')) {
+            document.cookie = name + '=; Max-Age=0; Path=/';
+            document.cookie = name + '=; Max-Age=0; Path=/; Domain=' + location.hostname;
+          }
+        }
+        location.reload();
+      }
+    }
+    show();
+  }
+  allow.addEventListener('click', () => setChoice('granted'));
+  deny.addEventListener('click', () => setChoice('denied'));
+  if (choice === 'granted') start();
+  else window['ga-disable-' + id] = true;
+  show();
+})();
 (()=>{const root=document.documentElement;let saved;try{saved=localStorage.getItem('devlog-theme')}catch{}root.dataset.theme=saved||((matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');document.querySelector('#theme')?.addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('devlog-theme',root.dataset.theme)}catch{}});
 const menu = document.querySelector('.category-menu');
 document.addEventListener('click', event => {
