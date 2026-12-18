@@ -88,6 +88,14 @@ class DailyBlogTests(unittest.TestCase):
         self.assertIn('class="pagination"', archive)
         self.assertEqual(home.count('class="post-card"'), len(blog.load_posts()) - 1)
 
+    def test_static_verification_file_survives_render(self):
+        verification = self.public/'google-example.html'
+        original = b'google-site-verification: google-example.html'
+        verification.write_bytes(original)
+        blog.render(blog.load_posts())
+        self.assertEqual(verification.read_bytes(), original)
+        self.assertNotIn(verification.name, (self.public/'sitemap.xml').read_text())
+
     def test_discovery_and_reader_pages(self):
         posts = blog.load_posts()
         blog.render(posts)
