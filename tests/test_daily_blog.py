@@ -31,6 +31,18 @@ class DailyBlogTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
     def snapshot(self):
         return {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in self.posts.glob('*.md')}
+    def test_analytics_controls_are_opt_in_on_all_pages(self):
+        blog.render(blog.load_posts())
+        for page in self.public.glob('*.html'):
+            html = page.read_text()
+            self.assertIn('id="analytics-allow" hidden', html)
+            self.assertIn('id="analytics-deny" hidden', html)
+            self.assertNotIn('googletagmanager.com/gtag/js', html)
+        self.assertIn('기본적으로 방문 분석 태그를 불러오지 않습니다', (self.public/'privacy.html').read_text())
+        script = (self.public/'site.js').read_text()
+        self.assertIn('G-MYP2QD3DM5', script)
+        self.assertIn('allow_ad_personalization_signals:false', script)
+
     def test_all_four_old_posts_render(self):
         posts = blog.load_posts()
         self.assertEqual(len(posts), 4)
