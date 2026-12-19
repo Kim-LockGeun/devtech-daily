@@ -1,0 +1,52 @@
+{
+  "category": "Backend",
+  "title": "Spring Integration을 업데이트하면 허용한 패키지의 하위 패키지도 자동으로 허용될까?",
+  "description": "Spring Integration 7.2.1 등에서 변경된 JSON 역직렬화 패키지 제한을 안전하게 점검하는 방법을 정리한다.",
+  "body": "Spring Integration으로 메시지의 JSON 데이터를 자바 객체로 복원하는 시스템을 운영한다고 하자. 허용할 클래스의 패키지를 설정했는데 업데이트 후 그 하위 패키지의 타입이 복원되지 않는다면 원인이 무엇일까? 최근 보안 수정으로 패키지 허용 조건이 이전보다 엄격해졌으므로 기존 설정과 사용하는 메시지 타입을 점검해야 한다.\n\n## 무엇이 달라졌을까?\n\n2026년 12월 18일 발표된 Spring Integration 7.2.1, 7.1.4, 7.0.9에서는 JSON 매퍼가 신뢰 패키지를 정확히 일치하는 이름으로 판단하도록 수정됐다. 기존에 상위 패키지를 허용하면 하위 패키지도 신뢰하는 동작에 의존했던 구성에 영향이 있을 수 있다. JSON 역직렬화는 외부 문자열을 객체로 변환하는 과정이며, 클래스 선택 범위를 필요한 수준으로 제한하는 것이 중요하다.\n\n![JSON 매퍼가 허용 패키지 이름과 실제 DTO 패키지를 정확하게 비교하며 필요한 하위 패키지만 별도로 명시하는 과정](images/2026-12-20-backend.svg)\n\n그림. 허용 패키지 범위를 명시적으로 점검하는 개념도다.\n\n## 따라 해보기\n\n자체 메시지 DTO(데이터 전달 객체)를 포함한 스테이징 환경이 있다면 먼저 의존성 트리에서 실제 Spring Integration 버전을 확인한다. Maven 프로젝트 루트에서 다음 명령을 실행한다. 이후 기존 설정에서 허용한 패키지 이름과 실제 정상 메시지가 사용하는 DTO의 패키지를 목록으로 비교한다.\n\n```bash\nmvn dependency:tree \\\n  '-Dincludes=org.springframework.integration:*'\n```\n\n가상의 클래스 이름으로 demo.messages.OrderNotice와 demo.messages.audit.AuditNotice를 생각해 보자. 전자는 demo.messages, 후자는 demo.messages.audit에 속한다. 두 타입이 모두 필요한 시스템에서는 필요한 패키지 각각을 명시하는지 확인한다. 실제 애플리케이션의 매퍼 설정 위치는 구성 방식에 따라 다르므로 공식 API와 프로젝트 설정을 함께 검토한다.\n\n## 결과 해석\n\n수정 버전의 공식 발표에 따르면 demo.messages만 허용하는 경우 demo.messages.audit까지 자동으로 신뢰하지 않는다. 정상 메시지의 역직렬화 테스트에서 필요한 타입만 성공하는지, 필요하지 않은 타입은 받아들이지 않는지 확인한다. 이 글은 해당 Spring 버전을 실제로 실행한 결과가 아니라 공식 보안 수정 사항에 근거한 점검 절차다.\n\n## 업데이트 시 주의할 점\n\n보안 패치를 미루거나 광범위한 패키지를 무조건 허용하는 방법으로 호환성 문제를 해결하지 않는다. 허용 목록에 실제 필요한 DTO 패키지만 추가하고, 메시지 유효성 검사와 처리 실패 시 예외를 구분한다. 해당 공지의 7.0.9는 7.0.x 계열의 마지막 오픈소스 릴리스라는 점도 향후 업그레이드 일정을 잡을 때 고려한다.",
+  "sources": [
+    {
+      "title": "Spring Integration 릴리스 발표",
+      "url": "https://spring.io/blog/2026/12/18/spring-integration-7-2-1-available/",
+      "source": "Spring",
+      "date": "2026-12-18"
+    },
+    {
+      "title": "신뢰 패키지 범위 보안 수정",
+      "url": "https://spring.io/security/cve-2026-59494/",
+      "source": "Spring",
+      "date": "2026-12-17"
+    },
+    {
+      "title": "JacksonMessagingUtils API",
+      "url": "https://docs.spring.io/spring-integration/api/org/springframework/integration/support/json/JacksonMessagingUtils.html",
+      "source": "Spring",
+      "date": ""
+    },
+    {
+      "title": "Maven 의존성 트리 필터",
+      "url": "https://maven.apache.org/plugins/maven-dependency-plugin/examples/filtering-the-dependency-tree.html",
+      "source": "Apache Maven",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "버전 업데이트를 준비한다",
+      "변경 확인",
+      "무엇이 달라졌을까?"
+    ],
+    [
+      "정상 메시지 타입을 점검한다",
+      "검토 절차",
+      "따라 해보기"
+    ],
+    [
+      "허용 범위의 의미를 확인한다",
+      "결과 해석",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-20",
+  "slug": "2026-12-20-backend"
+}

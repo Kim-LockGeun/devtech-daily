@@ -1,0 +1,40 @@
+{
+  "category": "Git",
+  "title": "Git 저장소를 경로 순서로 압축하면서 비트맵도 만들 수 있을까?",
+  "description": "Git 2.56에서 path-walk 재압축과 도달 가능성 비트맵을 함께 사용할 수 있게 된 변화를 임시 저장소에서 확인한다.",
+  "body": "같은 소스 파일이 여러 커밋에 걸쳐 조금씩 바뀌는 저장소를 운영하다 보면 객체 저장 공간을 효율적으로 관리할 필요가 생긴다. 파일 경로를 기준으로 유사한 객체를 찾아 압축하는 path-walk 방식을 사용하면서도 서버에서 객체 탐색을 빠르게 하는 비트맵을 함께 유지할 수 있을까?\n\n## 무엇이 달라졌을까?\n\n2026년 9월 28일 공개된 Git 2.56에서는 path-walk 방식의 재압축과 도달 가능성 비트맵을 함께 사용할 수 있게 됐다. path-walk는 트리의 경로를 기준으로 객체를 순회해 같은 파일의 여러 버전을 가까이 모으는 방식이다. 비트맵은 커밋에서 도달할 수 있는 객체 집합을 빠르게 확인하도록 돕는다. GitHub의 공식 소개는 이전에는 두 기능을 같이 쓰기 어려웠지만 이번 버전에서 그 제한이 해소됐다고 설명한다. 기본값이 path-walk로 바뀌었다는 의미는 아니다.\n\n![임시 저장소에서 여러 파일 버전을 만든 뒤 path-walk 재압축과 비트맵을 함께 생성하고 HEAD와 무결성을 확인하는 흐름](images/2026-12-20-git.svg)\n\n그림. 파일 경로 기반 팩 생성과 도달 가능성 비트맵을 함께 만드는 실습 흐름이다.\n\n## 따라 해보기\n\nGit 2.56 계열과 POSIX 셸에서 임시 저장소를 만든다. 실제 원격 저장소나 업무 파일은 건드리지 않는다.\n\n```bash\nr=$(mktemp -d)\ngit init -q \"$r/repo\"\ncd \"$r/repo\"\nfor n in 1 2 3; do\n  printf 'demo revision %s\\n' \"$n\" > note.txt\n  git add note.txt\n  git -c user.name=Demo \\\n    -c user.email=demo@example.invalid \\\n    commit -qm \"revision $n\"\ndone\nbefore=$(git rev-parse HEAD)\ngit repack -a -d -f -b --path-walk\ntest \"$before\" = \"$(git rev-parse HEAD)\" \\\n  && echo 'HEAD unchanged'\nls .git/objects/pack\ngit fsck --full\n```\n\n## 결과 해석\n\nGit 2.56.1에서 실행한 결과 HEAD unchanged가 출력됐다. pack 디렉터리에는 .pack, .idx, .bitmap, .rev 파일이 생성됐고 fsck는 오류 없이 종료했다. 객체를 저장하는 방식이 바뀌어도 현재 커밋의 식별자는 그대로였으며, 비트맵 파일도 함께 생성된 것을 확인했다.\n\n## 실제 운영에 적용할 때\n\n이 실습은 결합 가능 여부를 확인하는 작은 예제이며, 저장 공간이나 재압축 소요 시간의 개선율을 측정한 것이 아니다. -f는 기존 델타를 재사용하지 않도록 하고 -d는 중복되는 기존 팩을 정리한다. 대형 저장소에서는 복사본을 이용해 용량과 처리 시간, 메모리 사용량, fetch 성능을 함께 비교한 뒤 결정한다. 운영 중에 직접 실행하기 전에 백업과 유지보수 시간도 검토해야 한다.",
+  "sources": [
+    {
+      "title": "Git 2.56 소개",
+      "url": "https://blog.github.com/open-source/git/highlights-from-git-2-56/",
+      "source": "GitHub",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git repack 공식 문서",
+      "url": "https://git-scm.com/docs/git-repack",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "저장 공간 관리 방식을 검토한다",
+      "변경 내용",
+      "무엇이 달라졌을까?"
+    ],
+    [
+      "작은 저장소에서 실행한다",
+      "실습",
+      "따라 해보기"
+    ],
+    [
+      "비트맵 생성 여부를 확인한다",
+      "출력 확인",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-20",
+  "slug": "2026-12-20-git"
+}
