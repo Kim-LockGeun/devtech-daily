@@ -1,0 +1,46 @@
+{
+  "category": "AI",
+  "title": "Claude Code 자동화에서 마지막 답변만 저장하면 앞선 답변을 놓칠 수 있을까?",
+  "description": "Claude Code 2.1.353의 earlier_results 추가를 바탕으로 JSON 출력의 이전 응답을 보존하는 스크립트 점검 방법을 살펴본다.",
+  "body": "Claude Code를 명령줄에서 실행한 뒤 JSON 출력으로 검토 보고서를 만드는 스크립트가 있다고 하자. 첫 답변이 나온 뒤 백그라운드 작업이 또 다른 대화 차례를 시작하면 스크립트는 마지막 답변만 처리해 앞선 답변을 놓칠 수 있다. 이 경우 마지막 결과와 이전 결과를 별도로 확인하는 편이 안전하다.\n\n## 무엇이 달라졌을까?\n\n12월 18일 공개된 Claude Code 2.1.353에서는 `claude -p --output-format json`의 출력에 earlier_results 항목이 추가됐다. 릴리스 노트는 백그라운드 작업으로 새로운 대화 차례가 시작될 때 앞선 차례의 답변을 담는다고 설명한다. 명령줄의 -p 옵션은 대화형 화면 대신 요청을 처리하고 종료하는 방식이며, JSON 출력은 후속 프로그램에서 결과를 읽을 때 유용하다.\n\n![JSON 결과에서 earlier_results 항목의 존재 여부를 검사하고 이전 답변과 마지막 답변을 별도로 보존하는 흐름](images/2026-12-20-ai.svg)\n\n그림. 마지막 결과와 이전 결과를 구분하는 파서 흐름이다.\n\n## 따라 해보기\n\n기존에 Claude Code JSON 결과를 저장하는 자동화가 있다면 `claude --version`으로 버전을 확인하고, 백그라운드 작업이 추가 차례를 시작했던 실행의 출력 파일을 대상으로 비교한다. 아래 코드는 Claude Code를 호출하지 않고 가상의 JSON 입력만 점검한다. 실제 API 사용 요금은 발생하지 않는다.\n\n```js\nfunction inspect(data) {\n  return {\n    hasEarlier: Object.hasOwn(data, 'earlier_results'),\n    final: data.result ?? null,\n    earlier: data.earlier_results ?? null\n  };\n}\nconst one = {result: '마지막 답변'};\nconst two = {...one, earlier_results: ['앞선 답변']};\nconsole.log(JSON.stringify(inspect(one)));\nconsole.log(JSON.stringify(inspect(two)));\n```\n\n파일을 inspect.mjs로 저장하고 Node.js에서 `node inspect.mjs`로 실행한다. two의 배열은 실제 CLI 응답의 스키마를 주장하는 것이 아니라 파서 동작을 재현하기 위한 독립 예제다.\n\n## 결과 해석\n\nNode.js 24.24.0에서 가상 입력을 실행했을 때 첫 객체의 hasEarlier는 false, earlier는 null이었다. 두 번째 객체에서는 hasEarlier가 true이고 예제에 넣은 앞선 답변이 보존됐다. 두 경우 마지막 답변은 동일했다. 실제 Claude Code의 새 항목을 직접 생성하는 실행은 하지 않았다.\n\n## 적용할 때 주의할 점\n\n이 필드가 없는 실행을 오류로 판단하지 말고 기존 출력도 처리하도록 한다. 실제 반환 타입과 내용은 사용하는 버전에서 확인하여 저장하거나 표시하는 방식을 결정한다. 답변이 여러 개라는 사실만으로 테스트나 코드 변경이 성공했다고 간주하면 안 된다. 종료 코드, 오류 필드, 실제 검증 결과를 별도로 확인하고 출력에 민감한 업무 문서가 포함될 수 있으므로 공개 로그로 보내지 않는다.",
+  "sources": [
+    {
+      "title": "Claude Code 2.1.353 릴리스",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+      "source": "Anthropic",
+      "date": "2026-12-18"
+    },
+    {
+      "title": "Claude Code 변경 기록",
+      "url": "https://code.claude.com/docs/en/changelog",
+      "source": "Anthropic",
+      "date": "2026-12-18"
+    },
+    {
+      "title": "CLI 명령과 출력 형식",
+      "url": "https://code.claude.com/docs/en/cli-reference",
+      "source": "Anthropic",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "JSON 출력을 자동으로 저장한다",
+      "변경 내용",
+      "무엇이 달라졌을까?"
+    ],
+    [
+      "이전 답변 누락을 점검한다",
+      "파서 예제",
+      "따라 해보기"
+    ],
+    [
+      "실제 결과의 의미를 구분한다",
+      "결과 비교",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-20",
+  "slug": "2026-12-20-ai"
+}

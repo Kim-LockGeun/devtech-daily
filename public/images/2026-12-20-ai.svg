@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 340" role="img">
+<rect width="360" height="340" rx="18" fill="#f1f5f9"/>
+<rect x="14" y="14" width="332" height="86" rx="12" fill="white" stroke="#94a3b8"/>
+<text x="180" y="44" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#172554">JSON 출력 수신</text>
+<text x="180" y="72" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#334155">마지막 답변만 처리하던 코드</text>
+<path d="M180 102 v15 m-5 -5 l5 7 5 -7" stroke="#2563eb" stroke-width="2" fill="none"/>
+<rect x="14" y="124" width="332" height="86" rx="12" fill="white" stroke="#94a3b8"/>
+<text x="180" y="154" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#172554">earlier_results 확인</text>
+<text x="180" y="182" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#334155">이전 답변이 있는지 검사</text>
+<path d="M180 212 v15 m-5 -5 l5 7 5 -7" stroke="#2563eb" stroke-width="2" fill="none"/>
+<rect x="14" y="234" width="332" height="86" rx="12" fill="white" stroke="#94a3b8"/>
+<text x="180" y="264" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#172554">두 결과를 구분</text>
+<text x="180" y="292" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#334155">누락 없이 보존</text>
+</svg>
