@@ -1,0 +1,46 @@
+{
+  "category": "Backend",
+  "title": "Spring에서 Markdown 파일 여러 개를 읽는 코드가 업데이트 후 실패한다면?",
+  "description": "Spring AI 2.1.1의 MarkdownDocumentReader 생성자 변경에 맞춰 리소스 패턴을 먼저 해석하는 백엔드 문서 로딩 방식을 확인한다.",
+  "body": "서비스 도움말을 Markdown 파일로 관리하고, 애플리케이션 시작 후 여러 파일을 읽어 검색용 문서를 만드는 백엔드를 생각해 보자. 파일 하나 대신 docs 폴더 전체를 읽으려고 classpath 패턴을 생성자에 넘겼다면 Spring AI를 업데이트할 때 문서 로딩 코드가 실패할 수 있다.\n\n## 무엇이 달라졌을까?\n\n12월 18일 공개된 Spring AI 2.1.1에서는 MarkdownDocumentReader의 문자열 생성자가 단일 리소스만 읽도록 바뀌었다. 공식 문서는 여러 파일과 일치하는 위치 패턴을 생성자에 직접 전달하지 말고 ResourcePatternResolver로 해석한 다음 리소스 목록을 전달하라고 설명한다. 이는 파일을 찾는 책임과 Markdown 내용을 분석하는 책임을 구분하는 방식이다. Spring AI 2.0.4도 같은 날 공개됐지만 이 변경은 공식 발표에서 2.1.1에 대한 항목으로 명시됐다.\n\n![Markdown 파일 위치 패턴을 리소스 배열로 해석하고 문서 리더에 목록을 넘기는 흐름](images/2026-12-21-backend.svg)\n\n그림. 위치 패턴을 먼저 파일 목록으로 바꾼 뒤 MarkdownDocumentReader가 각 파일을 읽는다.\n\n## 따라 해보기\n\nSpring AI 2.1.1의 Markdown 문서 리더 의존성(spring-ai-markdown-document-reader)이 이미 설정된 프로젝트에서 실습한다. src/main/resources/docs/a.md와 b.md에 구분되는 제목과 설명을 넣는다. 아래 메서드를 서비스 클래스에 넣고 테스트에서 호출한다. import도 함께 표시했다. 이 코드는 공식 문서의 리소스 목록 생성자를 사용한 적용 예시이며 실제 Spring 의존성을 내려받아 실행한 것은 아니다.\n\n```java\nimport java.io.IOException;\nimport java.util.List;\nimport org.springframework.core.io.Resource;\nimport org.springframework.core.io.support.PathMatchingResourcePatternResolver;\nimport org.springframework.ai.document.Document;\nimport org.springframework.ai.reader.markdown.MarkdownDocumentReader;\nimport org.springframework.ai.reader.markdown.config.MarkdownDocumentReaderConfig;\n\n// 서비스 클래스 안에 선언한다.\nList<Document> loadHelp() throws IOException {\n    var resolver = new PathMatchingResourcePatternResolver();\n    Resource[] files = resolver.getResources(\"classpath:docs/*.md\");\n    if (files.length == 0) {\n        throw new IllegalStateException(\"No help files\");\n    }\n    var config = MarkdownDocumentReaderConfig.builder().build();\n    return new MarkdownDocumentReader(List.of(files), config).get();\n}\n```\n\n## 결과 해석\n\n먼저 files 배열에 준비한 두 리소스가 들어 있는지 확인한다. 반환된 문서 내용에는 두 파일의 설명이 모두 있어야 한다. 하나의 파일에서 여러 문서 객체가 만들어질 수 있으므로 반환 목록 길이가 정확히 2라고 가정하지 않는다. 위치 패턴을 잘못 지정해 파일이 하나도 없으면 예제는 명시적인 오류를 발생시킨다.\n\n## 적용할 때 주의할 점\n\n실제 배포 환경의 클래스패스와 패키징 방식에 따라 리소스 탐색 결과가 달라질 수 있으므로 개발 환경과 패키징된 애플리케이션에서 각각 확인한다. 경로 패턴은 애플리케이션에서 정의하고 외부 입력을 그대로 사용하지 않는다. 이 실습은 파일을 읽는 단계만 다루므로 임베딩 생성이나 검색 품질을 검증하지 않는다. 문서 추출 뒤 색인까지 만들고 있다면 문서 내용과 메타데이터를 별도로 확인한다.",
+  "sources": [
+    {
+      "title": "Spring AI 2.1.1 및 2.0.4 발표",
+      "url": "https://spring.io/blog/2026/12/18/spring-ai-2-1-1-and-2-0-4-available-now/",
+      "source": "Spring",
+      "date": "2026-12-18"
+    },
+    {
+      "title": "Markdown Document Reader 공식 문서",
+      "url": "https://docs.spring.io/spring-ai/reference/integrations/document-readers/markdown.html",
+      "source": "Spring",
+      "date": ""
+    },
+    {
+      "title": "MarkdownDocumentReaderConfig Java API",
+      "url": "https://docs.spring.io/spring-ai/docs/current/api/org/springframework/ai/reader/markdown/config/MarkdownDocumentReaderConfig.html",
+      "source": "Spring",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "업데이트 후 파일 로딩이 실패한다",
+      "변경 내용",
+      "무엇이 달라졌을까?"
+    ],
+    [
+      "여러 파일을 읽으려 한다",
+      "코드 예제",
+      "따라 해보기"
+    ],
+    [
+      "배포 환경을 점검한다",
+      "주의점",
+      "적용할 때 주의할 점"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-21",
+  "slug": "2026-12-21-backend"
+}

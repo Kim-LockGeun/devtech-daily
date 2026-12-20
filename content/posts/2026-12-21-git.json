@@ -1,0 +1,40 @@
+{
+  "category": "Git",
+  "title": "병합이 끝난 브랜치만 한꺼번에 정리하기 전에 미리 볼 수 있을까?",
+  "description": "Git 2.56의 git branch --delete-merged와 --dry-run으로 업스트림에 반영된 브랜치 후보만 확인하는 방법을 설명한다.",
+  "body": "기능 개발이 끝날 때마다 topic- 접두사가 붙은 로컬 브랜치를 만들었다고 하자. 시간이 지나면 병합이 끝난 브랜치와 아직 작업 중인 브랜치가 섞인다. 이름만 보고 삭제하면 커밋을 잃을 수 있으므로 각 브랜치가 추적하는 업스트림에 작업이 반영됐는지 먼저 확인해야 한다.\n\n## 무엇이 달라졌을까?\n\n9월 28일 공개된 Git 2.56에서 `git branch --delete-merged`가 추가됐다. 업스트림은 로컬 브랜치가 추적하도록 설정한 다른 브랜치다. 이 옵션은 지정한 업스트림 패턴과 로컬 이름 패턴을 기준으로, 해당 로컬 브랜치의 마지막 커밋이 업스트림의 이력에 포함되는지 확인한다. `--dry-run`을 함께 사용하면 삭제 후보만 출력하고 실제 브랜치 참조는 바꾸지 않는다.\n\n![topic-done은 main과 같은 커밋에 있고 topic-open은 main에 없는 추가 커밋을 갖는 비교 도식](images/2026-12-21-git.svg)\n\n그림. main에서 도달할 수 있는 작업 완료 브랜치만 삭제 후보에 해당한다.\n\n## 따라 해보기\n\nGit 2.56 이상과 Bash 계열 셸을 준비한다. 실제 업무 저장소가 아닌 새로운 임시 디렉터리에서 아래 명령을 실행한다. 실습을 위해 원격 대신 로컬 main을 업스트림으로 설정한다.\n\n```bash\ngit init -b main branch-demo\ncd branch-demo\ngit -c user.name=Demo -c user.email=demo@example.invalid commit --allow-empty -m base\ngit branch --track topic-done main\ngit switch -c topic-open main\ngit -c user.name=Demo -c user.email=demo@example.invalid commit --allow-empty -m open\ngit branch --set-upstream-to=main topic-open\ngit switch main\ngit branch --delete-merged main 'topic-*' --dry-run\ngit branch --list 'topic-*'\n```\n\n## 결과 해석\n\nGit 2.56.1의 별도 임시 저장소에서 위 명령을 실행했을 때 삭제 예고에는 topic-done만 나타났다. 브랜치 목록에는 두 브랜치가 모두 남았다. topic-open의 추가 커밋은 main에 포함되지 않았고, dry-run으로 실행했기 때문이다. 삭제 후보가 없다고 해서 저장소에 병합된 브랜치가 전혀 없다는 뜻은 아니다.\n\n## 실제 저장소에서 주의할 점\n\n원격 추적 브랜치를 대상으로 한다면 먼저 필요한 원격 정보를 갱신하고 `git branch -vv`로 업스트림 설정을 확인한다. 실제 삭제에 앞서 `--dry-run` 결과를 검토한다. 다른 작업 트리에서 체크아웃한 브랜치, 업스트림이 사라진 브랜치, 보호 설정이 있는 브랜치 등은 제외될 수 있다. 스쿼시 병합은 원래 커밋이 업스트림에서 도달 가능하지 않을 수 있어 후보에 포함되지 않는다는 점도 기억하자.",
+  "sources": [
+    {
+      "title": "Git 2.56 변경 소개",
+      "url": "https://blog.github.com/open-source/git/highlights-from-git-2-56/",
+      "source": "GitHub",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git branch 공식 문서",
+      "url": "https://git-scm.com/docs/git-branch",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "오래된 브랜치를 정리한다",
+      "변경 내용",
+      "무엇이 달라졌을까?"
+    ],
+    [
+      "삭제 전 후보를 확인한다",
+      "명령 실습",
+      "따라 해보기"
+    ],
+    [
+      "실제 저장소에 적용한다",
+      "주의점",
+      "실제 저장소에서 주의할 점"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-21",
+  "slug": "2026-12-21-git"
+}
