@@ -1,0 +1,40 @@
+{
+  "category": "Git",
+  "title": "git log에서 위아래로 붙은 두 커밋은 같은 이력일까?",
+  "description": "Git 2.56의 그래프 들여쓰기 옵션을 두 루트 커밋으로 비교하고 실제 부모 관계를 확인한다.",
+  "body": "두 프로젝트의 이력을 함께 보려고 `git log --all --graph`를 실행했더니 서로 다른 프로젝트의 초기 커밋이 연달아 표시된다고 하자. 출력 줄이 붙어 있다는 이유만으로 두 커밋이 부모와 자식이라고 판단할 수는 없다. Git 2.56은 이런 오해를 줄이기 위해 그래프에 보이는 루트의 들여쓰기를 기본으로 적용한다.\n\n## Git 2.56에서는 어떻게 보일까?\n\n9월 28일 공개된 Git 2.56에서는 `--graph-indent`로 그래프에 부모가 보이지 않는 커밋을 필요할 때 들여쓴다. 실제 부모가 없는 루트도 포함하며, 화면에서 부모가 생략된 커밋도 그래프상 루트로 취급한다. `--no-graph-indent`를 지정하면 같은 커밋 목록을 들여쓰기 없이 비교할 수 있다. 이 옵션은 저장소 이력 자체를 바꾸지 않는다.\n\n![서로 부모 관계가 없는 first와 second가 같은 열에 놓이거나 들여쓰기로 구분되는 Git 그래프 비교](images/2026-12-22-git.svg)\n\n그림. 들여쓰기를 켜면 서로 관계없는 커밋이 같은 줄기처럼 보이는 경우를 줄인다.\n\n## 따라 해보기\n\nGit 2.56 이상을 준비하고, 기존 저장소 밖에서 아래 명령을 실행한다. 테스트 저장소에는 main과 separate에 각각 부모가 없는 빈 커밋을 하나씩 만든다. 마지막 명령의 `%P`는 부모 커밋의 전체 식별자를 출력한다.\n\n```bash\ngit init -q -b main graph-demo\ncd graph-demo\ngit -c user.name=Demo -c user.email=demo@example.invalid commit -qm first --allow-empty\ngit switch --orphan separate\ngit -c user.name=Demo -c user.email=demo@example.invalid commit -qm second --allow-empty\ngit --no-pager log --all --graph --graph-indent --format=%s\ngit --no-pager log --all --graph --no-graph-indent --format=%s\ngit --no-pager log --all --format='%s parents=[%P]'\n```\n\n## 결과 해석\n\nGit 2.56.1에서 실행하니 들여쓰기 옵션을 켰을 때 한쪽 별표가 오른쪽에 표시됐고, 끄면 두 별표가 같은 열에 나왔다. 두 커밋 모두 `parents=[]`로 출력됐다. 출력 순서에 의존할 필요 없이 부모 목록이 비어 있는지를 보면 각각 독립적인 루트임을 확인할 수 있다.\n\n## 실제 이력을 읽을 때\n\n경로나 범위를 제한한 그래프는 모든 부모 커밋을 보여 주지 않을 수 있다. 그래프만 보고 결론을 내리기 어렵다면 해당 커밋에 `git show -s --format=%P <커밋>`을 실행해 부모를 확인한다. 팀 문서의 예전 그래프와 모양을 비교해야 할 때는 명령 한 번에만 `--no-graph-indent`를 지정한다. 화면 모양이 달라도 같은 부모 식별자가 나오면 표현의 차이다.",
+  "sources": [
+    {
+      "title": "Git 2.56 변경 사항",
+      "url": "https://blog.github.com/open-source/git/highlights-from-git-2-56/",
+      "source": "GitHub",
+      "date": "2026-09-28"
+    },
+    {
+      "title": "git log 옵션과 출력 형식",
+      "url": "https://git-scm.com/docs/git-log",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "출력 줄의 관계를 확인한다",
+      "옵션 의미",
+      "Git 2.56에서는 어떻게 보일까?"
+    ],
+    [
+      "옵션 두 개를 비교한다",
+      "명령 실습",
+      "따라 해보기"
+    ],
+    [
+      "실제 저장소의 부모를 확인한다",
+      "해석 범위",
+      "실제 이력을 읽을 때"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-22",
+  "slug": "2026-12-22-git"
+}

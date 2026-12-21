@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="260" viewBox="0 0 360 260" role="img">
+<rect width="360" height="260" rx="14" fill="#eef2ff"/>
+<rect x="14" y="16" width="332" height="84" rx="10" fill="#fff" stroke="#94a3b8"/>
+<text x="180" y="50" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="18" fill="#172554">신청 확인 화면 진입</text>
+<text x="180" y="77" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#334155">선택한 수령 방식이 유효한가?</text>
+<path d="M180 100v22H91v28m-5 -6 5 6 5 -6M180 122h89v28m-5 -6 5 6 5 -6" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+<rect x="14" y="155" width="154" height="87" rx="10" fill="#fff" stroke="#94a3b8"/>
+<rect x="192" y="155" width="154" height="87" rx="10" fill="#fff" stroke="#94a3b8"/>
+<g text-anchor="middle" font-family="sans-serif" fill="#172554">
+  <text x="91" y="184" font-size="16" font-weight="bold">유효함</text>
+  <text x="91" y="214" font-size="15">확인 화면</text>
+  <text x="269" y="184" font-size="16" font-weight="bold">누락 또는 잘못됨</text>
+  <text x="269" y="214" font-size="15">안내 화면</text>
+</g>
+</svg>
