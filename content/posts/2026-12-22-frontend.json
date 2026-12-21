@@ -1,0 +1,40 @@
+{
+  "category": "Frontend",
+  "title": "Safari 27.3에서는 재생 속도를 바꾼 이동 애니메이션도 가속될까?",
+  "description": "WebKit이 공개한 Safari 27.3의 애니메이션 실행 변경을 playbackRate와 transform으로 구분해 확인한다.",
+  "body": "안내 배너를 오른쪽으로 움직이는 웹 페이지에서 재생 속도를 두 배로 설정했다고 하자. 눈으로는 배너가 빨라졌는지 확인할 수 있지만, 속도가 배수로 바뀌었다는 사실만으로 브라우저가 애니메이션을 어느 스레드에서 계산하는지 알 수는 없다. Safari 27.3에서는 가속을 적용할 수 있는 조건이 넓어졌다.\n\n## Safari 27.3에서 무엇이 바뀌었을까?\n\nWebKit은 12월 17일에 Safari 27.3의 Threaded Animations 적용 범위를 설명했다. 가속 대상인 애니메이션의 속성값 계산을 UI 프로세스의 별도 스레드에서 처리하는 방식이다. 이전 구현은 Web Animations API에서 재생 속도가 1이 아닌 일부 애니메이션을 가속하지 못했다. 새 구현에서는 `transform`처럼 가속 가능한 속성을 움직이면서 `playbackRate`를 바꾼 경우에도 가속할 수 있다. 레이아웃을 바꾸는 속성까지 같은 방식으로 처리된다는 뜻은 아니다.\n\n![transform으로 배너를 움직일 때 playbackRate 1과 2의 재생 시간 차이를 비교하는 도식](images/2026-12-22-frontend.svg)\n\n그림. 재생 속도 비교는 애니메이션이 끝날 때까지 걸리는 시간을 확인하는 절차다.\n\n## 따라 해보기\n\n아래 내용을 banner.html로 저장해 Safari에서 연다. 보통 속도와 두 배 속도 버튼을 한 번씩 눌러 같은 거리를 이동시키고, 이전 재생은 버튼을 누를 때 취소한다. 이 예제는 이동 속도 차이를 확인하기 위한 파일이며 Safari 27.3에서 실행하거나 가속 여부를 측정하지 않았다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<button id=\"normal\">보통 속도</button>\n<button id=\"fast\">두 배 속도</button>\n<p id=\"banner\">안내 배너</p>\n<script>\nconst banner = document.querySelector('#banner');\nlet running;\nfunction play(rate) {\n  running?.cancel();\n  running = banner.animate(\n    [{ transform: 'translateX(0)' },\n     { transform: 'translateX(120px)' }],\n    { duration: 2000, fill: 'forwards' }\n  );\n  running.playbackRate = rate;\n}\ndocument.querySelector('#normal').onclick = () => play(1);\ndocument.querySelector('#fast').onclick = () => play(2);\n</script>\n```\n\n## 결과 해석\n\n보통 속도에서는 이동에 약 2초, 두 배 속도에서는 약 1초가 걸린다. 둘 다 같은 위치에 도착해야 한다. 두 버튼의 이동 시간을 비교하면 속도 조절의 효과는 볼 수 있지만, 가속 여부까지 확인할 수는 없다. 버전별 성능이 궁금하다면 같은 페이지와 같은 기기에서 메인 스레드 작업이 있는 조건을 재현하고 성능 기록을 비교한다.\n\n## 실제 화면에서 확인할 점\n\n기존 코드에 재생 속도를 바꾸는 애니메이션이 있는 팀은 Safari 버전별로 동작과 성능을 나눠 확인한다. 애니메이션 속성, 기기 상태, 같은 화면의 다른 작업에 따라 체감이 다르다. 이동하는 효과를 제품에 넣을 때는 사용자의 모션 감소 선호도도 고려한다. 새로 가속되는 경우가 늘어도 배너의 의미나 조작 방법이 애니메이션에만 의존해서는 안 된다.",
+  "sources": [
+    {
+      "title": "Safari 27.3 Threaded Animations",
+      "url": "https://webkit.org/blog/18684/threaded-animations-in-safari-27-3/",
+      "source": "WebKit",
+      "date": "2026-12-17"
+    },
+    {
+      "title": "Animation playbackRate",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Animation/playbackRate",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "Safari 업데이트의 영향을 확인한다",
+      "변경 내용",
+      "Safari 27.3에서 무엇이 바뀌었을까?"
+    ],
+    [
+      "속도 차이를 확인한다",
+      "HTML 실습",
+      "따라 해보기"
+    ],
+    [
+      "동작과 성능을 비교한다",
+      "관찰 범위",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-22",
+  "slug": "2026-12-22-frontend"
+}

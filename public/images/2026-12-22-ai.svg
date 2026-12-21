@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="300" viewBox="0 0 360 300" role="img">
+<rect width="360" height="300" rx="14" fill="#eef2ff"/>
+<rect x="14" y="12" width="332" height="76" rx="10" fill="#fff" stroke="#94a3b8"/>
+<text x="180" y="42" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="17" fill="#172554">MCP 서버 연결 확인</text>
+<text x="180" y="67" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#334155">문서 검토 스킬을 제공하는지 점검</text>
+<path d="M180 90v12m-4 -4 4 4 4 -4" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+<rect x="14" y="106" width="332" height="76" rx="10" fill="#fff" stroke="#94a3b8"/>
+<text x="180" y="136" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="17" fill="#172554">슬래시 메뉴 열기</text>
+<text x="180" y="161" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#334155">서버 이름과 스킬 이름 확인</text>
+<path d="M180 184v12m-4 -4 4 4 4 -4" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+<rect x="14" y="200" width="332" height="76" rx="10" fill="#fff" stroke="#94a3b8"/>
+<text x="180" y="230" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="17" fill="#172554">/docs:review</text>
+<text x="180" y="255" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#334155">가상의 문서 검토 스킬 이름</text>
+</svg>

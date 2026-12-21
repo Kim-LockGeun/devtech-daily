@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="252" viewBox="0 0 360 252" role="img">
+<rect width="360" height="252" rx="14" fill="#eef2ff"/>
+<rect x="14" y="15" width="158" height="153" rx="10" fill="#fff" stroke="#94a3b8"/>
+<rect x="188" y="15" width="158" height="153" rx="10" fill="#fff" stroke="#94a3b8"/>
+<g font-family="sans-serif" text-anchor="middle" font-size="17" font-weight="bold" fill="#172554">
+  <text x="93" y="50">들여쓰기 끔</text>
+  <text x="267" y="50">들여쓰기 켬</text>
+</g>
+<g font-family="monospace" font-size="17" fill="#334155">
+  <text x="44" y="96">* first</text>
+  <text x="44" y="132">* second</text>
+  <text x="237" y="96">* first</text>
+  <text x="219" y="132">* second</text>
+</g>
+<rect x="14" y="185" width="332" height="52" rx="10" fill="#fff" stroke="#94a3b8"/>
+<text x="180" y="218" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#172554">first와 second 모두 부모 없음</text>
+</svg>
