@@ -11,8 +11,14 @@
         !/^\d{4}-\d{2}-\d{2}$/.test(data.date) || !/^\d{4}-\d{2}-\d{2}$/.test(data.since) || typeof data.updated !== 'string' || !Number.isFinite(Date.parse(data.updated))) return;
     const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
     const dailyLabel = data.date === today ? '오늘 방문자' : data.date + ' 방문자';
-    box.textContent = dailyLabel + ' ' + data.today.toLocaleString('ko-KR') + '명 · 누적 방문자 ' + data.total.toLocaleString('ko-KR') + '명 (' + data.since + '부터, ' + new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).format(new Date(data.updated)) + ' 갱신 · 동의한 방문 기준)';
-    box.style.display = 'block';
+    box.querySelector('#visitor-daily-label').textContent = dailyLabel;
+    box.querySelector('#visitor-daily-count').textContent = data.today.toLocaleString('ko-KR') + '명';
+    box.querySelector('#visitor-total-count').textContent = data.total.toLocaleString('ko-KR') + '명';
+    box.querySelector('#visitor-stats-period').textContent = data.since + '부터';
+    const updated = new Intl.DateTimeFormat('ko-KR', {
+      timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric'
+    }).format(new Date(data.updated));
+    box.querySelector('#visitor-stats-updated').textContent = updated + ' 갱신';
     box.hidden = false;
   } catch { /* No data, no counter. */ }
 })();
