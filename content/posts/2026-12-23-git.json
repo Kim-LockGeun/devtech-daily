@@ -1,0 +1,40 @@
+{
+  "category": "Git",
+  "title": "배포 메모 속 긴 Git 커밋 ID를 한 번에 커밋 제목으로 바꿀 수 있을까?",
+  "description": "Git 2.55에서 추가된 format-rev의 텍스트 모드로 배포 메모에 적힌 전체 커밋 ID를 읽기 쉽게 바꾼다.",
+  "body": "배포 메모에 ‘검토할 커밋’이라며 긴 Git 커밋 ID만 적혀 있으면, 리뷰어는 ID마다 커밋을 열어 보고 어떤 변경인지 확인해야 한다. Git 2.55부터 제공되는 `git format-rev`를 텍스트 모드로 쓰면 문장 안의 전체 커밋 ID를 제목으로 바꿔서 읽을 수 있다. 배포 기록의 원문은 보관하고, 검토에 쓸 사본을 만들 때 적용하기 좋다.\n\n## 어떤 문자열을 커밋으로 인식할까?\n\nGit 2.55는 2026년 6월 29일 공개됐다. 이 버전에 추가된 `git format-rev`는 표준 입력에서 커밋을 읽고 지정한 형식으로 출력하는 실험적 명령이다. `--stdin-mode=text`는 문장 사이에서 전체 객체 ID를 찾고, 현재 저장소에서 커밋으로 확인한 ID를 바꾼다. `--format=%s`를 쓰면 자리에 들어가는 문자열은 커밋 제목이다. 축약한 ID는 텍스트 모드에서 해석하지 않는다.\n\n![배포 메모의 전체 커밋 ID를 현재 저장소에서 확인한 뒤 커밋 제목으로 바꾸는 과정](images/2026-12-23-git.svg)\n\n그림. 출력 사본에서는 커밋 ID가 있던 자리에 그 커밋의 제목이 들어간다.\n\n## 전체 ID와 짧은 ID를 비교해 보기\n\nGit 2.55 이상과 셸을 준비한다. 아래 명령은 임시 저장소를 만들고 가상의 배포 커밋과 메모를 준비한다. 메모의 첫째 줄에는 전체 ID를, 둘째 줄에는 짧은 ID를 넣는다.\n\n```sh\nwork=$(mktemp -d)\ngit init -q \"$work\"\ncd \"$work\" || exit 1\ngit -c user.name=Demo -c user.email=demo@example.test \\\n  commit -q --allow-empty -m 'Fix checkout copy'\nprintf 'Deploy notes: %s\\nShort: %s\\n' \\\n  \"$(git rev-parse HEAD)\" \"$(git rev-parse --short HEAD)\" > deploy.txt\n\ngit format-rev --stdin-mode=text --format=%s < deploy.txt\n```\n\nGit 2.56.1로 실행했을 때 첫째 줄은 `Deploy notes: Fix checkout copy`로 바뀌었다. 둘째 줄에는 실행 환경에서 만들어진 짧은 ID가 그대로 남았다. 명령의 출력은 터미널에 표시되며 입력 파일 `deploy.txt`는 그대로다.\n\n## 출력 사본을 공유할 때 무엇을 남길까?\n\n동일한 제목으로 작성된 커밋도 있으므로, 검토 결과를 특정 커밋에 연결해야 한다면 전체 ID가 들어 있는 원래 배포 메모도 함께 남긴다. 여러 저장소의 ID를 섞어 넣으면 현재 저장소에서 찾을 수 없는 커밋은 치환되지 않을 수 있다. 이 명령은 실험적이어서 팀 자동화에서 쓰기 전에는 실행 환경의 Git 버전과 입력 형식을 고정하고 출력 비교를 추가하는 편이 좋다.",
+  "sources": [
+    {
+      "title": "Git 2.55 릴리스 노트",
+      "url": "https://github.com/git/git/blob/master/Documentation/RelNotes/2.55.0.adoc",
+      "source": "Git",
+      "date": "2026-06-29"
+    },
+    {
+      "title": "git format-rev 매뉴얼",
+      "url": "https://git-scm.com/docs/git-format-rev/2.56.0",
+      "source": "Git",
+      "date": "2026-09-28"
+    }
+  ],
+  "guide_choices": [
+    [
+      "어떤 ID가 제목으로 바뀌는지 궁금하다",
+      "동작 조건",
+      "어떤 문자열을 커밋으로 인식할까?"
+    ],
+    [
+      "로컬에서 두 가지 ID를 비교하고 싶다",
+      "실습",
+      "전체 ID와 짧은 ID를 비교해 보기"
+    ],
+    [
+      "팀 배포 메모에 적용하고 싶다",
+      "기록 기준",
+      "출력 사본을 공유할 때 무엇을 남길까?"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-23",
+  "slug": "2026-12-23-git"
+}
