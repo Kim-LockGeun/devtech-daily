@@ -1,0 +1,52 @@
+{
+  "category": "Backend",
+  "title": "Redis 대기열에서 취소된 작업이 두 번 들어갔다면 removeAll은 몇 건을 뺄까?",
+  "description": "Spring Data Redis 4.2.1의 목록 중복 제거 수정을 살펴보고, Redis 명령으로 일치 항목 한 건과 전체 삭제를 비교한다.",
+  "body": "작업 대기열을 Redis 목록으로 관리할 때 같은 작업 ID가 두 번 들어갈 수 있다. 앱에서 작업을 취소하며 `removeAll`을 호출했는데 같은 ID가 대기열에 남으면, 대기열을 읽는 작업자는 그 ID를 다시 볼 수 있다. 2026년 12월 17일 Spring Data 릴리스 공지에 포함된 Spring Data Redis 4.2.1은 `DefaultRedisList.removeAll`에서 이런 중복이 남는 동작을 수정했다.\n\n## 한 건만 남았던 이유는 무엇일까?\n\n이전 구현은 제거할 값마다 `remove(Object)`를 한 번 호출했다. 목록의 `remove(Object)`는 Redis에 `LREM`의 개수 인수로 1을 전달한다. 이 명령은 목록 앞쪽에서 일치하는 첫 요소를 제거한다. 취소된 작업 ID가 두 번 들어 있는데 제거할 ID를 한 번만 넘기면 하나가 남았다. 수정된 목록의 `removeAll`은 지정한 값과 일치하는 항목을 모두 제거한다.\n\n![작업 A가 두 번, B가 한 번 들어 있는 목록에서 제거 개수 1은 A 한 건과 B를 남기고 개수 0은 B만 남기는 비교](images/2026-12-23-backend.svg)\n\n그림. Redis의 `LREM`에서 개수 0은 일치하는 모든 요소를 지우라는 뜻이다.\n\n## Redis 명령으로 두 결과를 비교해 보기\n\n비어 있는 테스트용 Redis 인스턴스에 `redis-cli`로 접속한다. 서로 다른 두 키에 같은 작업 ID 순서를 넣는다. 아래 명령은 각 키에서 `job-a`를 제거한 수와 남은 대기열을 비교한다.\n\n```text\nRPUSH demo:remove-one job-a job-a job-b\nLREM demo:remove-one 1 job-a\nLRANGE demo:remove-one 0 -1\n\nRPUSH demo:remove-all job-a job-a job-b\nLREM demo:remove-all 0 job-a\nLRANGE demo:remove-all 0 -1\n```\n\n문서에 따른 기대 결과는 첫 번째 `LREM`이 1을 반환하고 `job-a`와 `job-b`가 남는 것이다. 두 번째는 2를 반환하고 `job-b`만 남는다. 같은 키에서 다시 실습하려면 두 예제 키를 지우고 시작한다. 여기서는 Redis 명령의 의미를 비교한다. 프로젝트에서 4.2.1을 확인할 때는 실제 런타임 의존성 버전을 확인하고, 격리된 키에 위와 같은 순서로 작업 ID 세 개를 넣어 `removeAll(List.of(\"job-a\"))` 호출 후 `job-b`만 조회되는지 통합 테스트로 검사한다.\n\n## 이미 실행 중인 작업에도 적용될까?\n\n삭제하는 대상은 해당 Redis 목록에 아직 남아 있는 요소다. 작업자가 먼저 목록에서 꺼낸 작업까지 취소하려면 실행 측에서 별도로 취소 여부를 확인해야 한다. 같은 값이 나중에 다시 들어오는 경우도 이 호출의 범위 밖이다. 대기열을 비운 순간과 작업의 취소 상태를 확인하는 시점을 테스트에서 구분한다.",
+  "sources": [
+    {
+      "title": "Spring Data 2026.1.1 릴리스 공지",
+      "url": "https://spring.io/blog/2026/12/17/spring-data-2026-1-1-and-2026-0-4-and-2025-1-10-released/",
+      "source": "Spring",
+      "date": "2026-12-17"
+    },
+    {
+      "title": "Spring Data Redis 4.2.1 변경 내역",
+      "url": "https://github.com/spring-projects/spring-data-redis/releases/tag/4.2.1",
+      "source": "Spring Data Redis",
+      "date": "2026-12-18"
+    },
+    {
+      "title": "Redis 목록 중복 제거 수정",
+      "url": "https://github.com/spring-projects/spring-data-redis/pull/3488",
+      "source": "Spring Data Redis",
+      "date": ""
+    },
+    {
+      "title": "LREM 명령",
+      "url": "https://redis.io/docs/latest/commands/lrem/",
+      "source": "Redis",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "중복이 남은 원인을 알고 싶다",
+      "변경 내용",
+      "한 건만 남았던 이유는 무엇일까?"
+    ],
+    [
+      "예제 대기열로 차이를 확인한다",
+      "비교 실습",
+      "Redis 명령으로 두 결과를 비교해 보기"
+    ],
+    [
+      "이미 가져간 작업의 취소를 고민한다",
+      "적용 범위",
+      "이미 실행 중인 작업에도 적용될까?"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-23",
+  "slug": "2026-12-23-backend"
+}

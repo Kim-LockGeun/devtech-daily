@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="256" viewBox="0 0 360 256" role="img">
+<rect width="360" height="256" rx="14" fill="#eff6ff"/>
+<g font-family="sans-serif" text-anchor="middle">
+<rect x="14" y="12" width="332" height="62" rx="9" fill="white" stroke="#93a9c5"/>
+<text x="180" y="37" font-size="18" font-weight="700" fill="#172554">대상인 기존 Codex 대화</text>
+<text x="180" y="59" font-size="15" fill="#334155">GPT-5.6 Sol 또는 GPT-5.6 Terra</text>
+<path d="M180 77v14m-4-5 4 5 4-5" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+<rect x="14" y="95" width="332" height="62" rx="9" fill="white" stroke="#93a9c5"/>
+<text x="180" y="120" font-size="18" font-weight="700" fill="#172554">12월 23일부터</text>
+<text x="180" y="142" font-size="15" fill="#334155">같은 대화에서 다음 메시지 전송</text>
+<path d="M180 160v14m-4-5 4 5 4-5" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+<rect x="14" y="178" width="332" height="62" rx="9" fill="white" stroke="#93a9c5"/>
+<text x="180" y="203" font-size="18" font-weight="700" fill="#172554">전환 후 사용할 모델</text>
+<text x="180" y="225" font-size="15" fill="#334155">Sol → 6.2 Sol / Terra → 6.1 Terra</text>
+</g>
+</svg>
