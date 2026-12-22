@@ -57,3 +57,26 @@
   margin-top: 2px;
   font-size: 11px;
 }
+
+#analytics-allow,
+#analytics-deny {
+  min-height: 28px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
+#analytics-allow:hover,
+#analytics-deny:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+#analytics-status {
+  color: var(--muted);
+  font-size: 12px;
+}
