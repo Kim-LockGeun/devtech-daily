@@ -1,5 +1,6 @@
 import datetime as dt
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -11,6 +12,20 @@ stats = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stats)
 
 class StatsTests(unittest.TestCase):
+    def test_empty_report_without_metric_headers(self):
+        report = {"metadata": {"timeZone": "Asia/Seoul"}, "rowCount": 0}
+        with patch.object(stats, "urlopen", return_value=io.StringIO(json.dumps(report))):
+            self.assertEqual(stats.count("test-token", "2026-12-22", "2026-12-22"), 0)
+
+    def test_unexpected_metric_is_rejected(self):
+        report = {
+            "metadata": {"timeZone": "Asia/Seoul"},
+            "metricHeaders": [{"name": "sessions"}],
+        }
+        with patch.object(stats, "urlopen", return_value=io.StringIO(json.dumps(report))):
+            with self.assertRaisesRegex(ValueError, "Unexpected metric"):
+                stats.count("test-token", "2026-12-22", "2026-12-22")
+
     def test_aggregate_counts_only(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "visitor-stats.json"

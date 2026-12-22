@@ -24,10 +24,13 @@ def count(token, start, end):
         raise ValueError("Incomplete analytics data")
     if metadata.get("timeZone") != "Asia/Seoul":
         raise ValueError("Unexpected report timezone")
-    if data.get("metricHeaders", [{}])[0].get("name") != "totalUsers":
-        raise ValueError("Unexpected metric")
     rows = data.get("rows", [])
+    metric_names = [header.get("name") for header in data.get("metricHeaders", [])]
+    if metric_names != ["totalUsers"] and (rows or metric_names):
+        raise ValueError("Unexpected metric")
     if not rows:
+        if data.get("rowCount", 0) != 0:
+            raise ValueError("Missing report rows")
         return 0
     if len(rows) != 1:
         raise ValueError("Unexpected report rows")
