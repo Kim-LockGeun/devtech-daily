@@ -1,0 +1,40 @@
+{
+  "category": "Frontend",
+  "title": "Firefox에서 스트리밍 업로드를 끄면 작은 파일은 어떻게 보낼까?",
+  "description": "Firefox 162.0.2의 Fetch 요청 스트리밍 변경을 확인하고, 작은 본문을 Blob으로 보내 서버에서 받은 바이트 수를 비교한다.",
+  "body": "작은 텍스트 파일을 올리는 화면에서 Fetch 요청 본문을 `ReadableStream`으로 보내고 있다면 Firefox 버전을 확인할 필요가 있다. 2026년 12월 21일 배포된 Firefox 162.0.2는 일부 스트리밍 업로드가 빈 본문으로 도착할 수 있어 Fetch의 요청 본문 스트리밍을 일시적으로 껐다. 이미 파일 전체를 가지고 있고 크기가 작다면 `Blob`이나 `File`을 요청 본문에 직접 넘기는 경로를 둘 수 있다.\n\n## 어떤 업로드 경로를 바꾸는 걸까?\n\n변경 범위는 자바스크립트에서 생성한 스트림을 Fetch의 요청 본문으로 전달하는 업로드 방식이다. 예를 들어 입력에서 고른 `File`을 직접 넘기거나, 준비한 텍스트를 `Blob`으로 묶어 전달하는 코드는 별도 경로다. MDN 문서에서 `File`과 `Blob`은 Fetch가 받을 수 있는 본문 타입이다. 이 글은 서버가 실제로 받는 바이트를 확인하는 작은 `Blob` 예제를 사용한다.\n\n![작은 텍스트 abc를 Blob에 넣어 Fetch POST로 전송하고 서버가 받은 바이트 수를 확인하는 순서](images/2026-12-24-frontend.svg)\n\n그림. 서버 응답의 바이트 수를 브라우저의 `Blob.size`와 비교한다.\n\n## 로컬 서버에 작은 텍스트를 보내 보기\n\nNode.js를 준비하고 아래 내용을 `upload.mjs`에 저장해 `node upload.mjs`로 실행한다. 서버는 로컬에서만 접속할 수 있고 요청 본문을 파일에 저장하지 않는다.\n\n```js\nimport { createServer } from 'node:http';\n\ncreateServer(async (req, res) => {\n  if (req.method === 'GET' && req.url === '/') {\n    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });\n    res.end('<title>Upload lab</title><p>Open the developer console.</p>');\n    return;\n  }\n  if (req.method !== 'POST' || req.url !== '/upload') {\n    res.writeHead(404).end();\n    return;\n  }\n  let bytes = 0;\n  for await (const chunk of req) bytes += chunk.length;\n  res.writeHead(200, { 'Content-Type': 'application/json' });\n  res.end(JSON.stringify({ bytes }));\n}).listen(8787, '127.0.0.1');\n```\n\n브라우저에서 `http://127.0.0.1:8787/`을 열고 개발자 도구 콘솔에서 다음을 실행한다.\n\n```js\n(async () => {\n  const body = new Blob(['abc'], { type: 'text/plain' });\n  const response = await fetch('/upload', { method: 'POST', body });\n  if (!response.ok) throw new Error('Upload failed: ' + response.status);\n  console.log(body.size, (await response.json()).bytes);\n})();\n```\n\n기대 결과는 `3 3`이다. 앞 숫자는 브라우저가 보낸 본문의 크기, 뒤 숫자는 서버가 실제로 읽은 크기다. 문자열을 비워 보낼 때는 두 값 모두 0이 된다. 상태 코드만 확인하면 빈 요청과 의도한 본문의 전송을 구별할 수 없어서 서버 값까지 비교한다.\n\n## 큰 파일에도 같은 방법을 적용할까?\n\n대용량 데이터를 실시간으로 생성하는 화면에서는 스트림을 `Blob`으로 합치면 전송 전에 기다려야 하고 보관할 데이터가 늘 수 있다. 서버가 어떤 타입과 크기의 업로드를 허용하는지 확인하고, 큰 파일에는 서버가 지원하는 별도의 전송 방식을 검토한다. 작은 파일 경로를 확인한 결과로 Firefox의 스트리밍 업로드가 다시 활성화됐다고 판단할 수는 없다.",
+  "sources": [
+    {
+      "title": "Firefox 162.0.2 릴리스 노트",
+      "url": "https://www.firefox.com/en-US/firefox/162.0.2/releasenotes/",
+      "source": "Mozilla",
+      "date": "2026-12-21"
+    },
+    {
+      "title": "Fetch 요청 본문에 사용할 수 있는 타입",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "Firefox에서 바뀐 범위를 확인한다",
+      "변경 범위",
+      "어떤 업로드 경로를 바꾸는 걸까?"
+    ],
+    [
+      "작은 본문을 실제로 보내 본다",
+      "로컬 실습",
+      "로컬 서버에 작은 텍스트를 보내 보기"
+    ],
+    [
+      "대용량 전송을 다룬다",
+      "적용 한계",
+      "큰 파일에도 같은 방법을 적용할까?"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-24",
+  "slug": "2026-12-24-frontend"
+}

@@ -1,0 +1,46 @@
+{
+  "category": "AI",
+  "title": "Codex로 커밋 전 코드 리뷰를 돌릴 때 추론 수준을 명령마다 지정할 수 있을까?",
+  "description": "Codex CLI 0.180.0의 --effort를 사용해 커밋 전 코드 리뷰에서 추론 수준을 명령에 명시한다.",
+  "body": "테스트를 추가한 뒤 커밋하기 전에 Codex CLI로 변경 사항을 검토한다고 하자. 같은 스크립트를 다른 작업 환경에서 실행하면 각 환경의 기본 추론 수준을 따를 수 있다. 2026년 12월 23일 공개된 Codex CLI 0.180.0부터는 `codex review`의 `--effort` 옵션으로 해당 실행에 요청할 추론 수준을 명시할 수 있다.\n\n## 같은 스크립트에 어떤 설정을 남길까?\n\n`--effort`는 `codex review`와 `codex exec`에 추가됐다. 여기서 추론 수준은 모델이 추론에 들이는 정도를 지정하는 설정이다. 로컬 실행에서 기존 `-c model_reasoning_effort=…`와 새 옵션을 함께 넘기면 새 옵션의 값이 우선한다. 기존 스크립트를 손볼 때는 어느 값이 적용되는지 헷갈리지 않도록 명령에 한 방식만 남겨 두면 된다.\n\n![커밋 전 변경 파일을 확인한 뒤 Codex review의 effort를 지정하고 리뷰 지적을 테스트와 대조하는 순서](images/2026-12-24-ai.svg)\n\n그림. 옵션은 추론 수준을 정한다. 리뷰 범위는 별도로 선택하고 지적 사항은 코드와 테스트에서 확인한다.\n\n## 커밋 전 변경사항으로 확인해 보기\n\nCodex CLI 0.180.0 또는 이 옵션을 제공하는 버전과 사용할 수 있는 계정을 준비한다. 아래 명령은 신뢰할 수 있는 실습용 로컬 저장소에서 실행한다. 임시 파일이나 공개할 수 없는 정보가 리뷰 범위에 들어가지 않도록 `git status --short` 결과를 먼저 살핀다.\n\n```sh\ncodex --version\ncodex review --help\ngit status --short\ncodex review --uncommitted --effort high\n```\n\n도움말에서 `--effort`를 먼저 찾아본다. 지원 버전과 모델에서 마지막 명령은 아직 커밋하지 않은 변경을 대상으로 높은 추론 수준을 요청한다. `--uncommitted`에는 스테이지에 올린 파일과 아직 올리지 않은 수정, Git이 추적하지 않는 파일이 포함된다. 옵션이 인식되지 않으면 실행되는 CLI의 버전을 먼저 확인한다.\n\n## 팀에서 비교할 때 무엇을 고정할까?\n\n자동 리뷰의 결과를 비교하려면 대상 변경, 모델, 추론 수준과 실행 환경을 함께 남긴다. 추론 수준이 같아도 응답과 걸리는 시간은 달라질 수 있다. 리뷰에서 회귀 가능성을 지적했다면 해당 경로를 재현하는 테스트로 확인한다. 이 글의 명령은 공식 변경 내역과 CLI 문서를 대조해 구성했다.",
+  "sources": [
+    {
+      "title": "Codex CLI 0.180.0 릴리스",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.180.0",
+      "source": "OpenAI",
+      "date": "2026-12-23"
+    },
+    {
+      "title": "effort 옵션 구현과 검증",
+      "url": "https://github.com/openai/codex/pull/68370",
+      "source": "OpenAI",
+      "date": ""
+    },
+    {
+      "title": "Codex 개발자 명령",
+      "url": "https://learn.chatgpt.com/docs/developer-commands",
+      "source": "OpenAI",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "기존 리뷰 명령에 설정을 추가한다",
+      "옵션 우선순위",
+      "같은 스크립트에 어떤 설정을 남길까?"
+    ],
+    [
+      "아직 커밋하지 않은 변경을 검토한다",
+      "CLI 예제",
+      "커밋 전 변경사항으로 확인해 보기"
+    ],
+    [
+      "팀의 리뷰 실행을 비교한다",
+      "비교 기준",
+      "팀에서 비교할 때 무엇을 고정할까?"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-24",
+  "slug": "2026-12-24-ai"
+}

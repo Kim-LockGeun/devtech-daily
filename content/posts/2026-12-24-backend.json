@@ -1,0 +1,46 @@
+{
+  "category": "Backend",
+  "title": "Spring Boot에서 메시지 파일 이름을 YAML 목록으로 적었는데 왜 번역 문구를 못 읽을까?",
+  "description": "Spring Boot 4.2.1의 메시지 자동 설정 수정을 살펴보고, 기본 번들과 YAML 목록을 함께 점검한다.",
+  "body": "Spring Boot 서비스에서 화면에 표시할 문구를 기능별 속성 파일로 나누고, `spring.messages.basename`을 YAML 목록으로 적었다고 하자. 파일은 클래스패스에 있는데 문구를 읽지 못한다면 파일 위치와 함께 Boot 버전도 확인할 필요가 있다. 2026년 12월 17일 공개된 Spring Boot 4.2.1은 이 설정이 목록으로 주어질 때 메시지 소스 자동 설정이 물러나던 문제를 수정했다.\n\n## 파일 이름과 자동 설정은 어떻게 연결될까?\n\n메시지 번들은 언어별 문구를 키로 조회할 수 있게 묶은 파일이다. 예를 들어 기본 파일 `checkout.properties`와 한국어용 파일 `checkout_ko.properties`의 기본 이름은 `checkout`이다. Boot의 자동 설정에는 설정된 기본 이름 중 적어도 하나와 일치하는 기본 속성 파일이 필요하다. 언어별 파일만 있는 경우와 YAML 목록이 올바르게 처리되지 않는 경우는 구분해 확인한다.\n\n![YAML에 적은 checkout과 receipt 이름에 해당하는 기본 속성 파일을 찾고 MessageSource로 문구를 조회하는 흐름](images/2026-12-24-backend.svg)\n\n그림. 버전과 YAML 목록을 확인한 뒤, 클래스패스의 기본 파일과 실제 문구 키를 대조한다.\n\n## 두 파일의 문구를 어떻게 확인할까?\n\n사용자 정의 `messageSource` 빈이 없는 기본 Spring Boot 4.2.1 프로젝트를 준비한다. `src/main/resources/application.yml`에 다음 설정을 넣는다.\n\n```yaml\nspring:\n  messages:\n    basename:\n      - checkout\n      - receipt\n```\n\n같은 리소스 디렉터리에 `checkout.properties`를 만들고 `checkout.title=Checkout`을 넣는다. `receipt.properties`에는 `receipt.title=Receipt`을 넣는다. 언어 접미사가 없는 파일로 준비하면 번역 파일 유무의 영향을 줄일 수 있다.\n\n기존 애플리케이션 설정 클래스 안에 아래 실행용 빈을 임시로 추가하고 프로젝트를 시작한다. 이 예제는 빈이 존재한다는 사실보다 실제 키가 두 파일에서 조회되는지를 확인한다.\n\n```java\n@org.springframework.context.annotation.Bean\norg.springframework.boot.ApplicationRunner checkMessages(\n        org.springframework.context.ApplicationContext context) {\n    return args -> {\n        for (String key : new String[]{\"checkout.title\", \"receipt.title\"}) {\n            System.out.println(context.getMessage(\n                key, null, java.util.Locale.ROOT));\n        }\n    };\n}\n```\n\n기대하는 출력은 `Checkout`과 `Receipt`다. 이전 버전과 비교할 때는 파일을 그대로 두고 먼저 YAML 목록, 이어서 `basename: \"checkout,receipt\"` 문자열을 사용해 조회 결과를 대조한다. 프로젝트에 기본 리소스 파일이 없는 경우에는 최신 버전에서도 자동 설정 조건을 다시 확인해야 한다.\n\n## 운영에서는 무엇을 검증할까?\n\n기본 언어로 조회되는 것부터 확인하고, 이후 실제 지원 언어별 파일로 범위를 넓힌다. 사용자 정의 메시지 소스를 둔 애플리케이션은 그 구현의 파일 로딩 규칙을 따로 확인한다. 예제의 기대 결과는 릴리스 기록과 공식 자동 설정 설명을 기준으로 정리했다.",
+  "sources": [
+    {
+      "title": "Spring Boot 4.2.1 릴리스",
+      "url": "https://spring.io/blog/2026/12/17/spring-boot-4-2-1-available-now/",
+      "source": "Spring",
+      "date": "2026-12-17"
+    },
+    {
+      "title": "YAML 목록 사용 시 메시지 자동 설정 수정",
+      "url": "https://github.com/spring-projects/spring-boot/issues/52938",
+      "source": "Spring Boot",
+      "date": ""
+    },
+    {
+      "title": "Spring Boot 국제화 문서",
+      "url": "https://docs.spring.io/spring-boot/reference/features/internationalization.html",
+      "source": "Spring Boot",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "메시지 파일을 여러 개로 나눈다",
+      "자동 설정 조건",
+      "파일 이름과 자동 설정은 어떻게 연결될까?"
+    ],
+    [
+      "YAML 목록으로 실제 키를 조회한다",
+      "비교 실습",
+      "두 파일의 문구를 어떻게 확인할까?"
+    ],
+    [
+      "여러 언어의 번들을 배포한다",
+      "운영 검증",
+      "운영에서는 무엇을 검증할까?"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-24",
+  "slug": "2026-12-24-backend"
+}
