@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "팝업 두 개가 서로 다른 속도로 뜨면 어느 안내를 먼저 보여줄까?",
+  "description": "비동기 안내 팝업의 노출 순서를 고친 경험을 가상의 행사 안내와 Promise 예제로 설명한다.",
+  "body": "나는 같은 화면에서 여러 안내 팝업을 비동기로 불러올 때, 각 팝업이 준비되는 시점이 달라 노출 순서가 뒤섞이는 문제를 검토했다. 먼저 준비된 팝업을 화면에 보여주는 방식으로 바꿨다. 아래의 행사 일정과 입장 안내는 그 문제를 설명하기 위해 별도로 설정한 공개용 상황이다.\n\n## 어떤 기준으로 먼저 보여주기로 했을까?\n\n각 팝업이 준비될 때마다 제각각 화면을 열면 어떤 안내를 먼저 보는지 예측하기 어렵다. 여러 팝업을 정해진 순서로 보여주는 방법도 있지만, 먼저 보여줄 항목이 늦으면 이미 준비된 안내도 기다리게 된다. 나는 최초로 로딩된 팝업을 먼저 노출하는 방식으로 개선했다. 둘 중 어느 안내가 먼저여도 되는지와 로딩이 끝났다는 조건을 따로 정해야 한다는 점을 배웠다.\n\n![가상 행사 일정과 입장 안내가 다른 시점에 준비될 때 먼저 준비에 성공한 안내 한 건을 선택하는 그림](images/2026-12-25-findev.svg)\n\n그림. 공개 예제에서는 먼저 성공한 안내 한 건만 선택한다.\n\n## 공개 예제에서 먼저 성공한 안내 확인하기\n\n아래 예제는 실제 업무와 별도로 만들었다. 행사 일정과 입장 안내는 각각 독립적으로 읽을 수 있다고 가정한다. 타이머로 로딩 완료를 흉내 내고, 둘 중 먼저 성공한 안내를 선택한다. Node.js에서 `popup.mjs`로 저장한 뒤 `node popup.mjs`로 실행한다.\n\n```js\nfunction loadNotice(title, delayMs, fails = false) {\n  return new Promise((resolve, reject) => {\n    setTimeout(() => {\n      if (fails) reject(new Error(title));\n      else resolve(title);\n    }, delayMs);\n  });\n}\n\nfor (const fails of [false, true]) {\n  const title = await Promise.any([\n    loadNotice('행사 일정', 80),\n    loadNotice('입장 안내', 10, fails),\n  ]);\n  console.log(title);\n}\n```\n\n실행 결과는 첫 줄 ‘입장 안내’, 다음 줄 ‘행사 일정’이었다. 입장 안내가 먼저 준비되면 그 안내가 선택된다. 입장 안내가 먼저 실패한 두 번째 경우에는 행사 일정이 준비될 때까지 기다린다. 타이머 값은 속도를 측정한 값이 아니라 두 경우를 비교하기 위한 예제 입력이다.\n\n## 먼저 뜨면 곤란한 팝업이 있다면?\n\n여기부터는 일반적인 설계 확장이다. `Promise.any()`는 먼저 성공한 결과 하나를 고른다. 모든 작업이 실패하면 `AggregateError`로 거부되며, 선택에서 빠진 요청을 자동으로 취소하지 않는다. 운영 화면에서는 전체 실패 시 아무 안내도 열지 않을지 별도 문구를 보여줄지 정한다. 반드시 먼저 확인해야 하는 안내가 있거나 두 팝업의 순서가 중요한 화면이라면 정책에 따라 우선순위를 확정한 뒤 표시한다.",
+  "sources": [
+    {
+      "title": "Promise.any의 완료와 전체 실패 처리",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any",
+      "source": "MDN",
+      "date": ""
+    },
+    {
+      "title": "ECMAScript Promise.any 명세",
+      "url": "https://tc39.es/ecma262/#sec-promise.any",
+      "source": "TC39",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "팝업 로딩에 따라 노출 순서가 바뀐다",
+      "업무 경험",
+      "어떤 기준으로 먼저 보여주기로 했을까?"
+    ],
+    [
+      "먼저 완료와 먼저 성공을 구별한다",
+      "공개용 예제",
+      "공개 예제에서 먼저 성공한 안내 확인하기"
+    ],
+    [
+      "필수 안내와 전체 실패를 설계한다",
+      "설계 확장",
+      "먼저 뜨면 곤란한 팝업이 있다면?"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-25",
+  "slug": "2026-12-25-findev",
+  "topic_id": "async-popup"
+}

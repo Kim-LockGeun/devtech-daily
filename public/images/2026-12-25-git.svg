@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="256" viewBox="0 0 360 256" role="img">
+<rect width="360" height="256" rx="14" fill="#ecf5f4"/>
+<g text-anchor="middle" font-family="sans-serif">
+<rect x="14" y="12" width="332" height="62" rx="9" fill="#fff" stroke="#8ca9a6"/>
+<text x="180" y="37" font-size="18" font-weight="700" fill="#163b38">첫 변경</text>
+<text x="180" y="59" font-size="15" fill="#334155">설정 한 줄 추가</text>
+<path d="M180 78v13m-4-5 4 5 4-5" fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="14" y="95" width="332" height="62" rx="9" fill="#fff" stroke="#8ca9a6"/>
+<text x="180" y="120" font-size="18" font-weight="700" fill="#163b38">두 번째 변경</text>
+<text x="180" y="142" font-size="15" fill="#334155">들여쓰기만 수정</text>
+<path d="M180 161v13m-4-5 4 5 4-5" fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="14" y="178" width="332" height="62" rx="9" fill="#fff" stroke="#8ca9a6"/>
+<text x="180" y="203" font-size="18" font-weight="700" fill="#163b38">무시 목록을 읽고 조회</text>
+<text x="180" y="225" font-size="15" fill="#334155">원래 설정을 추가한 커밋 표시</text>
+</g>
+</svg>
