@@ -1,0 +1,46 @@
+{
+  "category": "Git",
+  "title": "일괄 서식 변경 뒤에도 git blame에서 원래 줄을 추적할 수 있을까?",
+  "description": "Git 2.98.0의 기본 무시 목록을 활용해 서식 커밋과 원래 변경의 줄 귀속을 비교한다.",
+  "body": "팀에서 들여쓰기를 한 번에 정리한 뒤 장애와 관련된 코드 한 줄의 이력을 확인한다고 하자. `git blame`이 그 줄을 마지막으로 손댄 서식 커밋을 보여주면, 코드가 처음 들어온 변경을 찾으려면 한 단계 더 거슬러 올라가야 한다. 2026년 12월 21일 발표된 Git 2.98.0은 작업 트리 루트의 `.git-blame-ignore-revs`를 기본으로 읽도록 바뀌었다.\n\n## 기본 목록에는 어떤 커밋을 넣을까?\n\n이 파일에는 줄 귀속에서 건너뛸 커밋의 전체 객체 ID를 적는다. 팀이 검토한 일괄 들여쓰기나 공백 정리처럼 코드의 의미를 바꾸지 않는 커밋을 후보로 삼는다. Git은 무시한 커밋이 바꾼 줄을 이전 변경으로 돌려 표시하려고 한다. 무시 대상 커밋과 파일은 저장소 이력에 남는다.\n\n![원래 줄 추가 뒤 공백만 바꾼 커밋이 있을 때 서식 커밋을 포함한 조회와 서식 커밋을 무시한 조회의 귀속을 비교하는 그림](images/2026-12-25-git.svg)\n\n그림. 같은 줄에 대해 서식 커밋을 포함한 조회와 무시한 조회를 비교한다.\n\n## 임시 저장소에서 귀속을 어떻게 비교할까?\n\nPOSIX 계열 셸과 Git을 준비한다. 아래 예제는 새 임시 저장소에 가상의 설정 한 줄을 추가하고 두 번째 커밋에서 들여쓰기만 바꾼다. 파일은 실습 데이터이며 실행되지 않는다.\n\n```sh\ndemo=$(mktemp -d) || exit 1\ngit init -q \"$demo\"\ncd \"$demo\" || exit 1\ngit config user.name Demo\ngit config user.email demo@example.test\nprintf 'enabled = true\\n' > feature.txt\ngit add feature.txt\ngit commit -qm 'Add feature setting'\nprintf '  enabled = true\\n' > feature.txt\ngit commit -qam 'Indent feature setting'\ngit rev-parse HEAD > .git-blame-ignore-revs\n\ngit blame --ignore-revs-file .git-blame-ignore-revs -- feature.txt\n```\n\n마지막 명령은 목록을 직접 지정한다. Git 2.56.1에서 이 명령으로 조회한 줄은 첫 커밋에 귀속됐다. 목록 인수 없이 조회했을 때는 두 번째 커밋이 나왔다. Git 2.98.0에서는 이 파일을 기본으로 읽으므로 `git blame -- feature.txt`에서도 같은 귀속을 기대할 수 있다. 두 번째 커밋을 그대로 보고 싶을 때는 2.98.0의 `git blame --no-ignore-revs-file -- feature.txt`로 비교한다. 실습에서 목록을 만들기 직전의 `git rev-parse HEAD`는 두 번째 커밋의 ID다.\n\n## 이 결과만으로 변경 이유를 판단할 수 있을까?\n\n서식과 동작이 한 커밋에서 함께 바뀌었다면 그 커밋을 목록에 올리기 전에 실제 차이를 읽어 본다. Git이 무시된 줄을 언제나 이전 줄에 연결할 수 있는 것은 아니다. 줄이 복잡하게 이동했다면 `git show`로 커밋의 변경 내용도 함께 확인한다. 팀에서 목록을 공유할 때는 짧은 ID를 복사하지 않고 전체 ID를 기록한다.",
+  "sources": [
+    {
+      "title": "Git 2.98.0 공식 발표",
+      "url": "https://lkml.iu.edu/2612.2/13736.html",
+      "source": "Git",
+      "date": "2026-12-21"
+    },
+    {
+      "title": "git-blame 공식 매뉴얼",
+      "url": "https://git-scm.com/docs/git-blame",
+      "source": "Git",
+      "date": ""
+    },
+    {
+      "title": "Git 2.98 변경 소개",
+      "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+      "source": "GitHub",
+      "date": "2026-12-21"
+    }
+  ],
+  "guide_choices": [
+    [
+      "서식 변경 뒤 줄 이력을 살핀다",
+      "목록 기준",
+      "기본 목록에는 어떤 커밋을 넣을까?"
+    ],
+    [
+      "실제 줄 귀속을 비교한다",
+      "임시 저장소",
+      "임시 저장소에서 귀속을 어떻게 비교할까?"
+    ],
+    [
+      "커밋의 변경 이유를 확인한다",
+      "해석 범위",
+      "이 결과만으로 변경 이유를 판단할 수 있을까?"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-25",
+  "slug": "2026-12-25-git"
+}

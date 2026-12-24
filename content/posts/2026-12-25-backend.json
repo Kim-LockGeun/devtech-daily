@@ -1,0 +1,40 @@
+{
+  "category": "Backend",
+  "title": "Node.js에서 함수 호출 위치를 문자열 파싱 없이 로그에 남길 수 있을까?",
+  "description": "Node.js 27 알파의 getCallSites 안정화 항목을 살펴보고, Node.js 24에서 호출 위치를 객체로 읽어 본다.",
+  "body": "Node.js 서비스에서 여러 경로가 같은 진단 함수를 호출하면, 로그 메시지만 봐서는 어느 함수가 기록을 남겼는지 구별하기 어렵다. `Error.stack` 문자열을 줄 단위로 쪼개는 대신 `node:util`의 `getCallSites()`로 함수 이름과 줄 번호를 객체에서 직접 읽을 수 있다. 2026년 12월 23일 공개된 Node.js `27.0.0-alpha.0.5.0`의 릴리스 기록에는 이 API를 안정으로 분류하는 변경이 포함됐다.\n\n## 버전과 API 안정성을 어떻게 읽을까?\n\n`getCallSites()`는 이전 버전에도 있다. Node.js 24 문서는 이 API를 개발 중인 기능으로 분류한다. 새 알파 릴리스에서 안정으로 분류된 것은 API의 상태에 관한 변경이다. Node.js 27 자체는 이 릴리스 시점에 알파이므로, 서비스 런타임을 바꾸기 전에 사용 중인 지원 버전의 문서와 동작을 먼저 확인한다.\n\n![진단 함수 안에서 getCallSites로 호출 스택을 얻고 현재 함수와 바로 위 호출자의 이름과 줄 번호를 읽는 그림](images/2026-12-25-backend.svg)\n\n그림. 예제는 스택 맨 위에서 현재 함수 한 개와 바로 위 호출자 한 개를 읽는다.\n\n## 어느 함수에서 기록했는지 확인해 보기\n\nNode.js 24 계열이나 위 알파를 사용할 수 있는 실습 환경에서 아래를 `call-sites.mjs`로 저장한다. `node --version`으로 사용할 런타임을 확인한 뒤 `node call-sites.mjs`를 실행한다.\n\n```js\nimport { getCallSites } from 'node:util';\n\nfunction recordLocation() {\n  const frames = getCallSites(2);\n  for (const { functionName, lineNumber } of frames) {\n    console.log(functionName, lineNumber);\n  }\n}\n\nfunction loadPreview() {\n  recordLocation();\n}\nloadPreview();\n```\n\nNode.js 24.24.0에서 실행한 예제는 `recordLocation 4`와 `loadPreview 11`을 출력했다. 첫 줄은 스택을 얻은 위치, 두 번째 줄은 진단 함수를 부른 위치다. 코드 앞에 빈 줄을 넣으면 숫자도 바뀌므로 비교할 때는 함수 이름과 해당 파일에서의 줄을 함께 본다.\n\n## 장애 원인을 이 로그만으로 알 수 있을까?\n\n스택은 호출 위치를 설명한다. 예제는 동기 함수 두 개만 대상으로 하며, 비동기 작업이 어떤 요청에서 시작됐는지 따라가는 용도는 범위 밖이다. 실제 로그에서 파일명까지 남길 때는 내부 경로가 외부로 노출되지 않도록 필요한 필드만 선택한다. 코드가 번들링됐다면 원래 소스의 위치가 필요한지, 소스 맵이 준비돼 있는지도 확인한다.",
+  "sources": [
+    {
+      "title": "Node.js 27.0.0-alpha.0.5.0 릴리스",
+      "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.5.0",
+      "source": "Node.js",
+      "date": "2026-12-23"
+    },
+    {
+      "title": "Node.js 24의 getCallSites",
+      "url": "https://nodejs.org/download/docs/v24.7.0/api/util.html",
+      "source": "Node.js",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "Node.js 27 알파에서 무엇이 바뀌었는지 본다",
+      "버전 구분",
+      "버전과 API 안정성을 어떻게 읽을까?"
+    ],
+    [
+      "로그를 남긴 호출자를 확인한다",
+      "실행 예제",
+      "어느 함수에서 기록했는지 확인해 보기"
+    ],
+    [
+      "실제 진단 로그에 적용한다",
+      "적용 범위",
+      "장애 원인을 이 로그만으로 알 수 있을까?"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-25",
+  "slug": "2026-12-25-backend"
+}

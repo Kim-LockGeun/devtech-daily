@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="256" viewBox="0 0 360 256" role="img">
+<rect width="360" height="256" rx="14" fill="#ecf5f4"/>
+<g text-anchor="middle" font-family="sans-serif">
+<rect x="14" y="12" width="332" height="62" rx="9" fill="#fff" stroke="#8ca9a6"/>
+<text x="180" y="37" font-size="18" font-weight="700" fill="#163b38">목차 링크가 본문 절을 가리킴</text>
+<text x="180" y="59" font-size="15" fill="#334155">href=&quot;#verify&quot; → id=&quot;verify&quot;</text>
+<path d="M180 78v13m-4-5 4 5 4-5" fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="14" y="95" width="332" height="62" rx="9" fill="#fff" stroke="#8ca9a6"/>
+<text x="180" y="120" font-size="18" font-weight="700" fill="#163b38">스크롤해 검증 절에 도달</text>
+<text x="180" y="142" font-size="15" fill="#334155">스크롤 표식 그룹의 현재 대상 변경</text>
+<path d="M180 161v13m-4-5 4 5 4-5" fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="14" y="178" width="332" height="62" rx="9" fill="#fff" stroke="#8ca9a6"/>
+<text x="180" y="203" font-size="18" font-weight="700" fill="#163b38">해당 링크에 강조 적용</text>
+<text x="180" y="225" font-size="15" fill="#334155">:target-current로 굵은 글씨와 밑줄</text>
+</g>
+</svg>
