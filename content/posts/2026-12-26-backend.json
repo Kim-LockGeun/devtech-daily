@@ -1,0 +1,40 @@
+{
+  "category": "Backend",
+  "title": "Node.js 배치 준비가 끝나면 같은 PID에서 작업 프로그램을 실행할 수 있을까?",
+  "description": "Node.js 27의 12월 알파에서 안정화 표시가 붙은 process.execve로 배치 런처와 작업 프로그램의 PID를 비교한다.",
+  "body": "배치 런처가 설정 파일을 확인한 뒤 작업 프로그램을 실행한다고 하자. 런처가 할 일을 끝냈다면 별도 자식 프로세스를 감시할 필요 없이, 운영체제가 추적하던 프로세스 번호(PID) 그대로 작업 프로그램에 넘겨줄 수 있다. Node.js 팀은 2026년 12월 23일 공개한 27.0.0-alpha.0.5.0에서 이미 제공하던 `process.execve()`를 안정 상태로 표시했다. 릴리스 자체는 알파이며, 동작은 POSIX 계열에서 지원된다.\n\n## 호출이 성공하면\n\n일반적인 자식 프로세스 실행과 달리 이 호출은 현재 실행 중인 프로그램을 교체한다. 같은 PID에서 새 프로그램이 시작되며, 기존 JavaScript는 호출 다음 줄로 돌아오지 않는다. 예를 들어 설정 확인과 오류 보고는 교체 전에 끝내야 한다. 실행 파일을 찾지 못하는 등 시스템 호출에 실패하면 예외가 발생한다.\n\n![배치 런처 · 설정 확인 후 PID 출력 위에서 아래로. 프로그램 교체 · process.execve() 위에서 아래로. 작업 프로그램 · 같은 PID에서 새 프로그램 실행](images/2026-12-26-backend.svg)\n\n그림 1. 배치 런처와 작업 프로그램은 같은 PID에서 차례로 실행된다.\n\n## 따라 해보기\n\nLinux에서 위 알파의 `node --version`과 `node -p \"typeof process.execve\"`를 확인한다. 값이 `function`이면 첫 번째 프로그램을 다음처럼 실행한다. 교체 대상은 시스템에 설치된 동일한 Node.js 실행 파일이다. `writeSync`는 교체 전에 표준 출력에 PID 기록을 마치도록 쓴다.\n\n```sh\nnode -e '\n  const {writeSync} = require(\"node:fs\");\n  writeSync(1, \"launcher \" + process.pid + \"\\n\");\n  process.execve(process.execPath, [\n    process.execPath, \"-e\", \"console.log(\\\"worker\\\", process.pid)\"\n  ], process.env);\n  console.log(\"launcher continued\");\n'\n```\n\n## 결과 해석\n\n`launcher`와 `worker`가 출력한 숫자가 같고, `launcher continued`가 나오지 않는 것이 기대 결과다. 숫자가 같아도 런처의 변수나 열어 둔 애플리케이션 상태를 새 프로그램에서 그대로 쓸 수 있는 것은 아니다. 종료 이벤트에 정리를 맡기지 말고 교체 전에 필요한 정리를 마친다. 실행 이후에도 런처가 살아서 작업의 결과를 모으거나 재시도를 결정해야 한다면, 자식 프로세스를 실행하고 종료를 기다리는 구조가 그 책임에 맞다.",
+  "sources": [
+    {
+      "title": "Node.js 27.0.0-alpha.0.5.0 릴리스",
+      "url": "https://nodejs.org/en/blog/release/v27.0.0-alpha.0.5.0",
+      "source": "Node.js",
+      "date": "2026-12-23"
+    },
+    {
+      "title": "process.execve API 문서",
+      "url": "https://r2.nodejs.org/dist/latest-v27.x/docs/api/process/execve.html",
+      "source": "Node.js",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "교체하는 시점을 먼저 정한다",
+      "실행 흐름",
+      "호출이 성공하면"
+    ],
+    [
+      "같은 PID가 출력되는지 비교한다",
+      "런처 실습",
+      "따라 해보기"
+    ],
+    [
+      "런처가 계속 필요한지 판단한다",
+      "운영 적용",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-26",
+  "slug": "2026-12-26-backend"
+}
