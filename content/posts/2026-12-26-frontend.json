@@ -1,0 +1,40 @@
+{
+  "category": "Frontend",
+  "title": "Safari에서 도움말을 띄워도 열어 둔 메뉴를 유지할 수 있을까?",
+  "description": "Safari 27.3이 지원하는 힌트 팝오버를 일반 팝오버와 비교하고 마우스와 키보드 확인 절차를 살핀다.",
+  "body": "배송 옵션 메뉴를 열어 둔 채 도움말을 읽으려는데, 설명을 띄우는 순간 메뉴가 닫히면 선택을 이어가기 어렵다. 2026년 12월 14일 공개된 Safari 27.3에서는 `popover=\"hint\"`로 표시한 도움말이 열릴 때 일반 팝오버인 `popover=\"auto\"`를 닫지 않는다. 마우스를 올리거나 키보드로 도움말 버튼에 포커스가 갔을 때 설명을 띄우는 UI에 쓸 수 있다.\n\n## 열리는 조건\n\n`hint`는 이미 열린 팝오버에 어떤 영향을 주는지 지정한다. 버튼에 포커스가 생겨도 HTML 속성만으로 이 예제의 도움말이 열리지는 않는다. 설명을 여는 이벤트는 직접 연결하고 중요한 안내는 터치 화면에서도 읽을 수 있게 제공한다.\n\n![배송 메뉴 열기 · popover=\"auto\" 위에서 아래로. 도움말에 포커스 · popover=\"hint\" 열림 위에서 아래로. 화면에서 비교 · 메뉴와 설명이 함께 보임](images/2026-12-26-frontend.svg)\n\n그림 1. 힌트 팝오버를 열어도 이미 열린 배송 메뉴는 유지된다.\n\n## 따라 해보기\n\n다음 HTML을 `shipping.html`로 저장해 Safari 27.3에서 연다. 배송 옵션 버튼을 눌러 메뉴를 연 뒤 도움말 버튼으로 마우스를 옮기거나 Tab으로 포커스를 이동한다. 버튼을 클릭해서 비교하면 메뉴 바깥 클릭에 따른 닫힘이 섞일 수 있으므로 처음에는 클릭하지 않는다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<button popovertarget=\"menu\">배송 옵션</button>\n<button id=\"help\" aria-describedby=\"tip\">도움말</button>\n<div id=\"menu\" popover=\"auto\" style=\"margin: 4rem 1rem\">일반 배송</div>\n<div id=\"tip\" popover=\"hint\" style=\"margin: 7rem 1rem\">영업일 기준으로 배송한다.</div>\n<script>\nconst help = document.querySelector('#help');\nconst tip = document.querySelector('#tip');\nhelp.addEventListener('pointerenter', event => {\n  if (event.pointerType === 'mouse') tip.showPopover();\n});\nhelp.addEventListener('focus', () => tip.showPopover());\n</script>\n```\n\n## 결과 해석\n\n일반 배송 메뉴와 도움말이 함께 보이면 원하는 동작이다. `popover=\"hint\"`만 `popover=\"auto\"`로 바꾸고 새로고침한 뒤 같은 순서로 확인하면, 이 예제처럼 서로 중첩되지 않은 두 팝오버에서는 도움말이 열리며 메뉴가 닫힌다. 예제는 팝오버끼리의 닫힘 규칙을 비교하는 용도다. 실제 UI에서는 Escape, 포커스 이동과 읽기 순서, 터치에서 지속적으로 읽을 수 있는 설명을 추가로 점검한다.",
+  "sources": [
+    {
+      "title": "Safari 27.3 WebKit 변경 사항",
+      "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/",
+      "source": "WebKit",
+      "date": "2026-12-14"
+    },
+    {
+      "title": "Popover API 사용법",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "힌트와 표시 이벤트를 구분한다",
+      "표시 조건",
+      "열리는 조건"
+    ],
+    [
+      "Safari에서 직접 비교한다",
+      "배송 예제",
+      "따라 해보기"
+    ],
+    [
+      "키보드와 터치 동작을 살핀다",
+      "화면 확인",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-26",
+  "slug": "2026-12-26-frontend"
+}

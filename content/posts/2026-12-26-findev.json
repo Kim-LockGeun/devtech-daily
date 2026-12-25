@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "공통 화면을 붙인 뒤 완료 화면으로 넘어가지 않으면 어디부터 확인할까?",
+  "description": "실제 연동 테스트에서 찾은 완료 화면 이동 문제를 가상 신청 예제로 재현하고 Ajax 요청 필드를 확인한다.",
+  "body": "여러 곳에서 쓰는 공통 화면을 연동한 뒤, 특정 조건에서 완료 화면으로 넘어가지 않는 것을 연동 테스트 중에 발견했다. 브라우저가 페이지를 새로 열지 않고 보내는 Ajax 요청에 완료 처리에 필요한 항목이 빠져 있었다. 아래에서는 실제 화면을 공개하지 않고 같은 문제를 가상의 도서 대출 신청으로 바꿔 재현한다.\n\n## 요청에서 확인한 것\n\n같은 공통 화면을 쓰더라도 Ajax 호출에서 필요한 항목이 전달되는지 확인해야 했다. 화면 전환 코드를 손보기 전에 완료 처리에 필요한 항목이 요청에 포함되는지 살폈다. 공통 화면의 Ajax 호출에 필요한 항목을 추가하는 쪽으로 수정했다. 공통 화면을 연결할 때는 화면이 제대로 열리는지와 함께 다음 단계에 필요한 정보가 전달되는지도 확인해야 한다는 점을 배웠다.\n\n![공통 신청 화면 · 대출 신청 확인 위에서 아래로. Ajax 요청 확인 · 신청 번호가 전달됐는가? 위에서 아래로. 가상 화면 분기 · 누락 시 유지 / 전달 시 완료](images/2026-12-26-findev.svg)\n\n그림 1. 가상 도서 대출 화면에서 요청 항목 하나가 다음 화면 분기를 바꾼다.\n\n## 따라 해보기\n\nNode.js 18 이상에서 다음 코드를 `loan.mjs`로 저장하고 `node loan.mjs`를 실행한다. 실제 네트워크 대신 공개용 함수가 요청 본문을 받아 조건을 판정한다. 세 요청 본문은 대출 신청 번호 `loanId`가 없거나, 비어 있거나, 채워져 있다는 점만 다르다.\n\n```js\nfunction nextScreen(body) {\n  const loanId = body.get('loanId');\n  return loanId?.trim() ? 'complete' : 'stay';\n}\n\nfor (const payload of ['step=confirm', 'step=confirm&loanId=', 'step=confirm&loanId=demo-1']) {\n  const body = new URLSearchParams(payload);\n  console.log(body.has('loanId'), nextScreen(body));\n}\n```\n\n## 결과 해석\n\n공개용 예제를 실행하면 `false stay`, `true stay`, `true complete`가 순서대로 출력된다. 신청 번호가 빠지거나 비어 있으면 현재 화면에 머물고, 번호가 전달돼야 완료 화면으로 분기한다.\n\n공개 예제에서 확장할 수 있는 점은 요청 항목의 존재와 값의 유효성을 나눠 보는 것이다. 실제 웹 화면에서 같은 현상을 확인할 때는 개발자 도구의 네트워크 탭에서 정상 호출과 실패 호출의 요청 본문, 응답 상태 및 내용을 비교한다. 화면 분기 조건을 통과하는지 보는 이 코드는 접수 처리 자체를 검증하지 않는다. 실제 접수 성공 여부는 서버 응답과 서버 쪽 검증까지 확인해야 한다.",
+  "sources": [
+    {
+      "title": "URLSearchParams.get 표준",
+      "url": "https://url.spec.whatwg.org/#dom-urlsearchparams-get",
+      "source": "WHATWG",
+      "date": ""
+    },
+    {
+      "title": "URLSearchParams.has 문서",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/has",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "공통 화면 연동 시 빠진 항목을 살핀다",
+      "업무 맥락",
+      "요청에서 확인한 것"
+    ],
+    [
+      "가상 입력을 비교한다",
+      "대출 신청 예제",
+      "따라 해보기"
+    ],
+    [
+      "브라우저에서 실제 요청을 찾는다",
+      "확인 위치",
+      "결과 해석"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-26",
+  "slug": "2026-12-26-findev",
+  "topic_id": "ajax-contract"
+}
