@@ -1,0 +1,40 @@
+{
+  "category": "Backend",
+  "title": "Kafka 배치에서 앞 메시지를 걸러 내면 어느 메시지가 복구될까?",
+  "description": "Spring for Apache Kafka 4.2.1에서 수정된 배치 실패 위치를 메시지 식별자로 확인하는 회귀 테스트를 설계한다.",
+  "body": "배송 이벤트를 한 번에 읽는 Kafka 리스너가 안내용 이벤트를 걸러 낸다고 하자. 필터 뒤에 남은 첫 배송 이벤트가 실패하면, 배치의 첫 번째라는 위치만으로는 필터 전의 어느 이벤트인지 구별하기 어렵다. Spring for Apache Kafka 팀은 2026년 12월 24일 공개한 4.2.1에서 `RecordFilterStrategy`나 `BatchInterceptor`가 배치를 줄인 뒤, 위치로 지정한 `BatchListenerFailedException` 때문에 잘못된 레코드가 복구 대상으로 선택되는 문제를 수정했다고 밝혔다.\n\n## 무엇을 비교할까?\n\n테스트에서 필터 전 배치가 `[notice, shipment-A, shipment-B]`이고 리스너가 받은 목록이 `[shipment-A, shipment-B]`라면 리스너의 인덱스 0은 `shipment-A`다. 원래 목록의 인덱스 0은 `notice`다. 따라서 복구기가 받은 메시지를 확인할 때는 인덱스 외에 키와 파티션, 오프셋도 기록해야 어느 메시지가 선택됐는지 판별할 수 있다.\n\n![브로커가 반환한 배치 · notice / shipment-A / shipment-B 위에서 아래로. 필터 뒤 리스너 입력 · shipment-A / shipment-B 위에서 아래로. 실패 인덱스 0의 복구 · shipment-A의 키와 오프셋 확인](images/2026-12-27-backend.svg)\n\n그림 1. 필터 전후의 첫 레코드가 다르므로 복구 대상은 메시지 식별자로 확인한다.\n\n## 따라 해보기\n\n배치 리스너와 `DefaultErrorHandler`를 쓰는 테스트 프로젝트에서 같은 파티션에 위 순서로 메시지를 넣는다. 재시도 후 복구기로 넘어가게 한 뒤 복구기가 받은 레코드를 수집한다. 실제 테스트에서는 배치가 나뉠 수 있으므로, 필터 앞과 리스너 양쪽에서 받은 레코드 순서를 먼저 확인한다. `shipment-A`를 처리하는 부분에서 인덱스 0을 가진 `BatchListenerFailedException`을 던지도록 테스트 전용 분기를 넣는다. 필터는 `notice`만 제외한다.\n\n## 결과 해석\n\n4.2.1에서 확인할 기준은 복구기의 대상이 `shipment-A`이고, 파티션과 오프셋이 처음 보낸 메시지와 일치하는지다. 이 글은 테스트 설계를 설명하며 브로커를 실행한 결과는 포함하지 않는다. 리스너와 복구기 사이에 자체 재정렬 로직이 있거나 여러 파티션이 섞이는 구성이라면, 단일 파티션 실습을 통과한 뒤 실제 배치 조건을 따로 재현한다. 예외 처리 설정에 따라 재시도와 복구 시점이 달라질 수 있으므로 출력 시점만으로 대상의 정확성을 판단하지 않는다.",
+  "sources": [
+    {
+      "title": "Spring Kafka 4.2.1 발표",
+      "url": "https://spring.io/blog/2026/12/24/spring-kafka-4/",
+      "source": "Spring",
+      "date": "2026-12-24"
+    },
+    {
+      "title": "배치 오류 처리 공식 문서",
+      "url": "https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html",
+      "source": "Spring",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "앞 메시지가 필터에서 빠진다",
+      "비교 기준",
+      "무엇을 비교할까?"
+    ],
+    [
+      "회귀 테스트를 작성한다",
+      "메시지 넣기",
+      "따라 해보기"
+    ],
+    [
+      "복구 로그의 대상을 확인한다",
+      "판정 기준",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-27",
+  "slug": "2026-12-27-backend"
+}

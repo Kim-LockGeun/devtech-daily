@@ -1,0 +1,40 @@
+{
+  "category": "Frontend",
+  "title": "Safari에서 모달 바깥을 눌러 상세 안내를 닫을 수 있을까?",
+  "description": "Safari 27.3의 dialog closedby 속성을 이용해 바깥 클릭과 Escape의 동작을 비교한다.",
+  "body": "배송 안내 모달을 읽은 방문자가 어두운 배경을 터치했는데도 화면이 그대로라면 닫기 버튼을 다시 찾아야 한다. 2026년 12월 14일 공개된 Safari 27.3에서는 HTML `<dialog>`에 `closedby=\"any\"`를 주면 모달 바깥을 눌러 닫을 수 있다. 읽기 전용 안내처럼 바깥 클릭으로 닫혀도 잃는 입력이 없는 화면에서 비교해 볼 만하다.\n\n## 어떤 닫기 동작을 허용할까?\n\n`showModal()`로 연 대화상자에서 `closedby=\"closerequest\"`는 Escape 같은 플랫폼의 닫기 요청을 허용한다. `closedby=\"any\"`는 여기에 대화상자 바깥 클릭도 허용한다. 예제에서는 `method=\"dialog\"`인 양식에 닫기 버튼을 둬서 바깥 클릭을 쓰기 어려운 사용자도 같은 안내를 닫을 수 있게 한다.\n\n![배송 안내 열기 · showModal()로 모달 열기 위에서 아래로. 모달 바깥을 누르기 · any에서 닫힘 위에서 아래로. 닫기 버튼으로 종료 · 두 설정에서 사용 가능](images/2026-12-27-frontend.svg)\n\n그림 1. 바깥 클릭을 허용해도 모달 안에 닫기 버튼을 제공한다.\n\n## 따라 해보기\n\n다음 코드를 `shipping.html`에 저장해 Safari 27.3으로 연다. 배송 안내를 열고 모달의 내용이나 테두리 대신 바깥 배경을 누른다. 다시 열어 Escape와 닫기 버튼도 각각 확인한다. `closedby=\"any\"`만 `closedby=\"closerequest\"`로 바꾸고 새로고침한 뒤 같은 동작을 반복한다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<button id=\"open\">배송 안내 보기</button>\n<dialog id=\"shipping\" closedby=\"any\" aria-labelledby=\"title\">\n  <h2 id=\"title\">배송 안내</h2>\n  <p>출고 후 배송 조회가 가능하다.</p>\n  <form method=\"dialog\"><button>닫기</button></form>\n</dialog>\n<script>\nconst shipping = document.querySelector('#shipping');\ndocument.querySelector('#open').onclick = () => shipping.showModal();\n</script>\n```\n\n## 결과 해석\n\n지원 브라우저에서 `any`는 세 동작으로 닫히고, `closerequest`에서는 바깥 클릭 때만 모달이 유지되는 것이 기대 결과다. Safari 27.3보다 오래된 버전을 지원한다면 실제 대상 브라우저에서 확인하고, 화면 안의 닫기 버튼을 제공한다. 작성 중인 신청서나 중요한 선택을 담은 모달이라면 바깥을 실수로 눌렀을 때 입력이 사라져도 되는지부터 정한다.",
+  "sources": [
+    {
+      "title": "Safari 27.3 WebKit 변경 사항",
+      "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/",
+      "source": "WebKit",
+      "date": "2026-12-14"
+    },
+    {
+      "title": "HTML dialog 표준",
+      "url": "https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element",
+      "source": "WHATWG",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "안내를 어떤 동작으로 닫을지 정한다",
+      "동작 비교",
+      "어떤 닫기 동작을 허용할까?"
+    ],
+    [
+      "두 속성 값을 직접 비교한다",
+      "브라우저 실습",
+      "따라 해보기"
+    ],
+    [
+      "구버전과 입력 화면까지 검토한다",
+      "적용 범위",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-27",
+  "slug": "2026-12-27-frontend"
+}

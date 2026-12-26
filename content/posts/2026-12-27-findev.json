@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "공지 메뉴를 보여 줄 때마다 화면 코드를 배포해야 할까?",
+  "description": "화면 노출과 외부 링크를 설정으로 관리한 경험을 가상의 공지 메뉴로 재현한다.",
+  "body": "운영 중인 화면에서 특정 메뉴를 보여 주거나 연결할 외부 주소를 바꿔야 할 때가 있었다. 이런 변경을 코드에 넣어 두면 노출 여부나 주소가 달라질 때마다 화면 코드도 함께 배포해야 했다. 나는 메뉴를 표시할지와 어느 주소로 이동할지를 설정값으로 관리했다. 아래에서는 실제 기능을 공개하지 않고, 도서관 웹사이트의 행사 공지 메뉴로 바꿔 설명한다.\n\n## 설정에 무엇을 담을까?\n\n메뉴를 보여 줄지와 연결 주소를 나누면, 주소를 준비해 두고도 메뉴를 숨겨 둘 수 있다. 내가 해결하려던 일은 화면을 새로 만드는 일이 아니라 기존 화면에서 특정 메뉴와 링크를 조정하는 일이었다. 표시 여부와 이동 주소를 코드에서 분리하니 화면 코드와 함께 배포할 필요가 없는 변경이 무엇인지 구분할 수 있었다.\n\n![행사 공지 설정 · 메뉴 표시 여부와 링크 위에서 아래로. 공개용 화면 조건 · 표시가 켜져 있고 링크가 있음 위에서 아래로. 화면 결과 · 조건 충족 시 행사 공지 표시](images/2026-12-27-findev.svg)\n\n그림 1. 가상 메뉴는 두 설정을 모두 확인한 뒤 표시한다.\n\n## 따라 해보기\n\n아래 코드는 공개용 동작만 재현한다. Java 17 이상에서 `Menu.java`로 저장하고 `java Menu.java`로 실행한다. 세 경우는 행사 메뉴가 꺼짐, 켜졌지만 주소가 비어 있음, 켜졌고 주소가 있음이다. 공지 주소는 예시 문자열로 사용하며 실제로 접속하지 않는다.\n\n```java\nimport java.util.Properties;\n\nclass Menu {\n  static String label(Properties config) {\n    boolean enabled = Boolean.parseBoolean(\n        config.getProperty(\"events.enabled\", \"false\"));\n    String link = config.getProperty(\"events.link\", \"\").trim();\n    return enabled && !link.isEmpty() ? \"행사 공지\" : \"숨김\";\n  }\n\n  public static void main(String[] args) {\n    var config = new Properties();\n    System.out.println(label(config));\n    config.setProperty(\"events.enabled\", \"true\");\n    System.out.println(label(config));\n    config.setProperty(\"events.link\", \"https://example.invalid/events\");\n    System.out.println(label(config));\n  }\n}\n```\n\n## 결과 해석\n\n이 예제의 출력은 `숨김`, `숨김`, `행사 공지`다. 설정이 빠졌을 때나 주소가 비어 있을 때 링크 없는 메뉴를 내보내지 않도록 한 가상 예제다. 설정 변경을 운영에서 바로 반영할지는 별개의 설계 문제다. 애플리케이션이 시작할 때만 설정을 읽으면 다시 읽는 계기가 필요하다. 메뉴를 숨기는 설정은 화면 표시만 다루며, 실제 주소를 방문할 수 있는 권한은 대상 서비스에서 따로 판단해야 한다.",
+  "sources": [
+    {
+      "title": "Java 17 Properties",
+      "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Properties.html",
+      "source": "Oracle",
+      "date": ""
+    },
+    {
+      "title": "Java 17 Boolean.parseBoolean",
+      "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html#parseBoolean(java.lang.String)",
+      "source": "Oracle",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "화면 노출과 링크를 관리한다",
+      "설정 구성",
+      "설정에 무엇을 담을까?"
+    ],
+    [
+      "누락된 설정을 테스트한다",
+      "Java 예제",
+      "따라 해보기"
+    ],
+    [
+      "운영 반영 조건이 궁금하다",
+      "예제의 범위",
+      "결과 해석"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-27",
+  "slug": "2026-12-27-findev",
+  "topic_id": "feature-flags"
+}
