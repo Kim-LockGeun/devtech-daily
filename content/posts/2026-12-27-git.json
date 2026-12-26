@@ -1,0 +1,40 @@
+{
+  "category": "Git",
+  "title": "병합 충돌을 해결한 뒤 git merge --continue를 언제 실행할까?",
+  "description": "Git 2.98에서 바뀐 git status 안내를 기준으로 충돌 해결 전후에 어떤 명령을 실행하는지 확인한다.",
+  "body": "같은 설정 파일의 같은 줄을 두 브랜치가 수정하면 병합 중 충돌이 날 수 있다. 충돌 표시를 정리한 뒤 작업을 어디서 이어갈지 헷갈렸다면 `git status`를 확인할 차례다. 2026년 12월 21일 발표된 Git 2.98에서는 충돌을 모두 해결한 뒤의 상태 안내가 `git commit`에서 `git merge --continue`로 바뀌었다. `git merge --continue` 자체는 이전 버전부터 있었다.\n\n## 파일 수정 다음 단계\n\n충돌 파일을 편집해 원하는 내용을 만들고 `git add`로 그 결과를 스테이징한다. Git은 충돌이 해소된 파일을 스테이징해야 그 경로가 해결된 것으로 기록한다. `git status`에서 미해결 경로가 남아 있다면 다른 파일도 확인한다. 병합이 진행 중이고 미해결 경로가 없을 때 `git merge --continue`로 마무리한다.\n\n![같은 줄을 두 브랜치가 수정 · 병합 충돌에서 멈춤 위에서 아래로. 파일 수정 후 git add · 미해결 경로 확인 위에서 아래로. git merge --continue · 병합 커밋의 부모 확인](images/2026-12-27-git.svg)\n\n그림 1. 파일을 고친 뒤 스테이징하고 병합을 마무리한다.\n\n## 따라 해보기\n\n빈 임시 디렉터리에서 다음 명령을 실행한다. `git --version`으로 2.98인지 먼저 확인한다. 충돌 뒤에는 `git status`를 한 번 보고, 파일을 고쳐 스테이징한 뒤 다시 본다. 실습에서는 두 브랜치 모두 설정 파일 한 줄을 바꾼다.\n\n```sh\ngit init -b main\ngit config user.name 'Merge Lab'\ngit config user.email 'merge@example.invalid'\ngit config commit.gpgSign false\nprintf 'mode=base\\n' > settings.txt\ngit add settings.txt\ngit commit -m base\ngit switch -c feature\nprintf 'mode=feature\\n' > settings.txt\ngit commit -am feature\ngit switch main\nprintf 'mode=main\\n' > settings.txt\ngit commit -am main\ngit merge feature\ngit status\nprintf 'mode=combined\\n' > settings.txt\ngit add settings.txt\ngit status\nGIT_EDITOR=true git merge --continue\ngit log -1 --format=%P\n```\n\n## 결과 해석\n\n첫 상태 출력에는 충돌 파일이, 두 번째 출력에는 충돌을 해결했지만 아직 병합 중이라는 안내가 나와야 한다. 2.98에서는 두 번째 안내가 `git merge --continue`를 제시한다. 마지막 줄에서 부모 커밋 ID 두 개를 확인하면 이 실습에서 병합 커밋이 생성된 것이다. 이전 버전에서 상태 안내가 달라도 동일한 병합 명령을 지원할 수 있다. 충돌 없이 자동 완료된 병합에서는 이어서 실행할 단계가 없다.",
+  "sources": [
+    {
+      "title": "Git 2.98 릴리스 해설",
+      "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+      "source": "GitHub",
+      "date": "2026-12-21"
+    },
+    {
+      "title": "git-merge 공식 문서",
+      "url": "https://git-scm.com/docs/git-merge",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "충돌을 해결한 상태인지 확인한다",
+      "스테이징",
+      "파일 수정 다음 단계"
+    ],
+    [
+      "임시 저장소에서 확인한다",
+      "충돌 실습",
+      "따라 해보기"
+    ],
+    [
+      "상태가 버전마다 다르게 나온다",
+      "출력 해석",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-27",
+  "slug": "2026-12-27-git"
+}

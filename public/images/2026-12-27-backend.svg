@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="272" viewBox="0 0 360 272">
+<rect width="360" height="272" rx="16" fill="#eff6f6"/>
+<rect x="16" y="12" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="37" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">브로커가 반환한 배치</text>
+<text x="30" y="59" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">notice / shipment-A / shipment-B</text>
+<path d="M180 80v12m-5-5 5 5 5-5" fill="none" stroke="#316560" stroke-width="2"/>
+<rect x="16" y="100" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="125" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">필터 뒤 리스너 입력</text>
+<text x="30" y="147" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">shipment-A / shipment-B</text>
+<path d="M180 168v12m-5-5 5 5 5-5" fill="none" stroke="#316560" stroke-width="2"/>
+<rect x="16" y="188" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="213" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">실패 인덱스 0의 복구</text>
+<text x="30" y="235" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">shipment-A의 키와 오프셋 확인</text>
+</svg>
