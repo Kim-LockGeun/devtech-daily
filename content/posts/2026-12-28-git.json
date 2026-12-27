@@ -1,0 +1,40 @@
+{
+  "category": "Git",
+  "title": "Git에서 받아 오는 브랜치와 올릴 브랜치를 어떻게 구분할까?",
+  "description": "Git 2.98의 @{p} 표기를 써서 포크 작업에서 업스트림과 푸시 대상을 로컬에서 비교한다.",
+  "body": "공용 저장소의 `main`을 따라가면서 내 작업은 개인 포크의 `work`에 보내는 팀도 있다. 이때 현재 브랜치의 업스트림만 보면 실제 푸시 대상도 공용 저장소라고 오해할 수 있다. 2026년 12월 21일 공개된 Git 2.98은 `@{push}`를 짧게 쓰는 `@{p}`를 추가했다. `@{u}`와 함께 쓰면 현재 브랜치가 추적하는 브랜치와 기본 푸시 대상에 해당하는 원격 추적 브랜치를 나란히 볼 수 있다.\n\n## 여기서 보는 브랜치\n\n원격 추적 브랜치는 마지막으로 가져온 원격 브랜치의 위치를 로컬에 기록한 참조다. 예를 들어 `origin/main`은 공용 저장소에서 가져온 위치이고 `fork/work`는 개인 포크에서 가져온 위치다. `push.default=current`이면 기본 푸시의 브랜치 이름은 현재 로컬 브랜치와 같다. 이 실습에서는 `remote.pushDefault=fork`를 지정해 원격 저장소도 따로 정한다.\n\n![현재 로컬 브랜치 · work 위에서 아래로. 추적하는 브랜치 · @{u}는 origin/main 위에서 아래로. 기본 푸시 대상 · @{p}는 fork/work](images/2026-12-28-git.svg)\n\n그림 1. 포크 작업에서는 추적하는 브랜치와 기본 푸시 대상이 다를 수 있다.\n\n## 따라 해보기\n\n빈 임시 디렉터리에서 아래 명령을 실행한다. 실제 원격 대신 로컬 커밋 하나를 가리키는 두 원격 추적 참조를 만든다. 예제 주소에는 접속하지 않으며 `git push`도 실행하지 않는다.\n\n```sh\ngit init -b work\ngit -c user.name=Lab -c user.email=lab@example.invalid \\\n  -c commit.gpgSign=false commit --allow-empty -m start\ngit remote add origin https://example.invalid/upstream.git\ngit remote add fork https://example.invalid/personal.git\ngit update-ref refs/remotes/origin/main HEAD\ngit update-ref refs/remotes/fork/work HEAD\ngit branch --set-upstream-to=origin/main\ngit config remote.pushDefault fork\ngit config push.default current\ngit rev-parse --symbolic-full-name '@{u}' '@{push}'\n```\n\nGit 2.98에서는 두 번째 인수인 `'@{push}'`를 `'@{p}'`로 바꿔 같은 결과인지 비교하면 된다.\n\n## 결과 해석\n\n예제의 기대 결과는 `refs/remotes/origin/main`과 `refs/remotes/fork/work`다. 원격 추적 참조가 없거나 기본 대상을 Git이 결정할 수 없는 저장소라면 명령이 실패할 수 있다. 이 출력으로 원격 브랜치가 지금도 존재하거나 내가 쓰기 권한을 가졌는지까지 알 수는 없다. 푸시 명령에서 원격이나 브랜치를 직접 지정하는 경우에는 그 명령의 인수도 확인한다.",
+  "sources": [
+    {
+      "title": "Git 2.98 릴리스 노트",
+      "url": "https://github.com/git/git/blob/v2.98.0/Documentation/RelNotes/2.98.0.adoc",
+      "source": "Git",
+      "date": "2026-12-21"
+    },
+    {
+      "title": "Git 리비전 표기법",
+      "url": "https://git-scm.com/docs/gitrevisions",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "두 참조의 의미를 구분한다",
+      "브랜치 기준",
+      "여기서 보는 브랜치"
+    ],
+    [
+      "원격 연결 없이 비교한다",
+      "임시 저장소",
+      "따라 해보기"
+    ],
+    [
+      "결과를 어디까지 해석할지 확인한다",
+      "해석 범위",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-28",
+  "slug": "2026-12-28-git"
+}

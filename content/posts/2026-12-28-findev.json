@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "조회 시작일과 종료일이 같으면 며칠을 조회하는 걸까?",
+  "description": "대량 조회를 막기 위해 기간을 제한한 경험을 가상의 주문 목록과 날짜 경계 테스트로 재현한다.",
+  "body": "조회 화면을 개편하면서 한 번의 검색이 너무 긴 기간을 대상으로 삼지 않도록 제한을 둔 적이 있다. API 응답이 바뀌어 화면에 표시할 항목을 새 응답에서 골라 연결하는 작업과 함께, 한꺼번에 많은 데이터를 조회하지 않도록 검색 기간에도 상한을 뒀다. 실제 화면을 공개하기 어려워, 아래에서는 사용자가 시작일과 종료일을 고르는 가상의 주문 내역으로 바꿔 설명한다. 기간 제한을 적용하려면 먼저 같은 날짜를 두 번 골랐을 때도 주문 내역 하루를 조회한다는 기준을 정해야 한다.\n\n## 공개 예제의 기간 기준\n\n이 예제에서는 시작일과 종료일을 모두 조회 대상에 넣는다. 따라서 1일부터 30일까지는 30일이다. 기간 계산에 끝 날짜까지 포함했는지 모르면 화면과 서버에서 서로 다른 조건을 쓸 수 있다. 30일은 공개 예제에만 쓰는 값이며, 당시 업무에서 사용한 제한이나 조회 성능을 뜻하지 않는다.\n\n![시작일과 종료일 · 두 날짜를 모두 포함 위에서 아래로. 달력 날짜로 비교 · 1일부터 30일까지는 30일 위에서 아래로. 기간 한도 적용 · 31일 이상이면 기간 조건 거절](images/2026-12-28-findev.svg)\n\n그림 1. 가상의 주문 목록에서 조회 기간의 경계값을 확인한다.\n\n## 따라 해보기\n\nJava 17 이상에서 다음 코드를 `Range.java`에 저장하고 `java Range.java`로 실행한다. 입력은 시간대 없는 달력 날짜이며, 종료일이 시작일보다 앞서는 경우는 기간 계산 전에 거절한다.\n\n```java\nimport java.time.LocalDate;\nimport java.time.temporal.ChronoUnit;\n\nclass Range {\n  static boolean allowed(LocalDate from, LocalDate through) {\n    return !through.isBefore(from)\n        && ChronoUnit.DAYS.between(from, through) + 1 <= 30;\n  }\n  public static void main(String[] args) {\n    LocalDate from = LocalDate.of(2030, 1, 1);\n    for (int day : new int[] {1, 30, 31}) {\n      System.out.println(allowed(from, LocalDate.of(2030, 1, day)));\n    }\n    System.out.println(allowed(from, from.minusDays(1)));\n  }\n}\n```\n\n## 결과 해석\n\n출력은 `true`, `true`, `false`, `false` 순서다. 같은 날과 30일 기간은 통과하고, 31일에 걸친 기간과 종료일이 시작일보다 앞선 경우는 거절된다. 실제 업무에서 확인할 수 있었던 개선은 조회 범위를 제한했다는 점이다. 예제는 날짜 판정만 검사하며, 데이터가 몰린 하루에 조회량이 얼마나 줄어드는지는 보여주지 않는다.\n\n공개 예제의 확장으로, 주문 시각처럼 시간까지 저장하는 데이터에 이 규칙을 적용한다면 서비스가 사용하는 시간대를 먼저 정한다. 조회 조건은 시작일의 시작 시각 이상, 종료일 다음 날의 시작 시각 미만으로 맞추면 하루의 마지막 밀리초를 따로 계산할 필요가 없다.",
+  "sources": [
+    {
+      "title": "Java 17 LocalDate",
+      "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/LocalDate.html",
+      "source": "Oracle",
+      "date": ""
+    },
+    {
+      "title": "Java 17 ChronoUnit.between",
+      "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/temporal/ChronoUnit.html#between(java.time.temporal.Temporal,java.time.temporal.Temporal)",
+      "source": "Oracle",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "조회 기간의 단위를 정한다",
+      "날짜 기준",
+      "공개 예제의 기간 기준"
+    ],
+    [
+      "같은 날짜와 최대 기간을 검증한다",
+      "Java 예제",
+      "따라 해보기"
+    ],
+    [
+      "시간이 저장된 서비스에 적용한다",
+      "설계 확장",
+      "결과 해석"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-28",
+  "slug": "2026-12-28-findev",
+  "topic_id": "query-range"
+}

@@ -1,0 +1,40 @@
+{
+  "category": "Frontend",
+  "title": "Safari에서 data 속성으로 배송 막대의 너비를 정할 수 있을까?",
+  "description": "Safari 27.3의 타입 지정 CSS attr()로 속성 누락·오류와 구버전의 대체 스타일을 비교한다.",
+  "body": "배송 목록에서 서버가 상품별 진행률을 `data-progress` 속성에 담아 내려준다고 하자. 화면에 그릴 막대의 너비를 정하려고 JavaScript로 값을 복사해 왔다면, Safari 27.3에서는 CSS의 `attr()`가 너비를 비롯한 속성 값을 계산할 때 HTML 속성을 읽을 수 있다. WebKit은 2026년 12월 14일 이 버전에서 `content` 외의 속성에도 타입이 지정된 `attr()`을 지원한다고 발표했다.\n\n## 두 가지 대체 동작\n\n`type(<percentage>)`는 퍼센트 문자열을 읽는다. 속성이 누락되거나 타입이 맞지 않으면 쉼표 뒤에 지정한 대체값 `0%`를 쓴다. 브라우저가 새 문법을 지원하지 않는 경우에는 `@supports` 안의 규칙이 적용되지 않고 바깥의 기본 너비가 사용된다. 막대만으로는 값이나 미확인 상태를 읽기 어려우므로 예제는 텍스트도 함께 표시한다.\n\n![속성에서 퍼센트 읽기 · 65%는 너비에 반영 위에서 아래로. 속성이 없거나 값이 다름 · 대체 너비 0% 위에서 아래로. 텍스트를 함께 표시 · 구버전에서도 진행 상태 확인](images/2026-12-28-frontend.svg)\n\n그림 1. 막대에는 진행률 속성을 사용하고 읽을 수 있는 텍스트를 따로 표시한다.\n\n## 따라 해보기\n\n다음 내용을 `progress.html`로 저장하고 Safari 27.3에서 연다. 세 막대의 너비를 비교하고 첫 줄의 `65%`를 `40%`로 바꾼 뒤 새로고침한다. 정적 예제에서는 두 값의 표시를 함께 확인하기 위해 옆의 텍스트도 바꾼다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<style>\n  .track { width: 16rem; max-width: 100%; background: #ddd; }\n  .fill { width: 0%; height: 0.75rem; background: #256760; }\n  @supports (width: attr(data-progress type(<percentage>), 0%)) {\n    .fill { width: clamp(0%, attr(data-progress type(<percentage>), 0%), 100%); }\n  }\n</style>\n<p>배송 중 65%</p>\n<div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" data-progress=\"65%\"></div></div>\n<p>배송률 미확인</p>\n<div class=\"track\" aria-hidden=\"true\"><div class=\"fill\"></div></div>\n<p>배송률 미확인</p>\n<div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" data-progress=\"unknown\"></div></div>\n```\n\n## 결과 해석\n\n지원 브라우저에서는 첫 막대만 트랙의 65%를 채우고 나머지는 채워지지 않는 것이 기대 결과다. 구버전에서는 세 막대가 모두 기본 너비 0%여도 옆의 텍스트를 읽을 수 있다. 실제 화면에서는 막대에 넣는 속성과 텍스트를 같은 검증된 값에서 만든다. `clamp()`는 시각 범위만 제한하므로 입력값의 업무상 유효성을 대신 검사하지 않는다.",
+  "sources": [
+    {
+      "title": "Safari 27.3 WebKit 변경 사항",
+      "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/",
+      "source": "WebKit",
+      "date": "2026-12-14"
+    },
+    {
+      "title": "CSS attr() 문서",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/attr",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "속성과 대체 스타일을 구분한다",
+      "문법 확인",
+      "두 가지 대체 동작"
+    ],
+    [
+      "유효한 값과 잘못된 값을 비교한다",
+      "HTML 실습",
+      "따라 해보기"
+    ],
+    [
+      "구버전에서도 상태를 전달한다",
+      "표시 범위",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-28",
+  "slug": "2026-12-28-frontend"
+}
