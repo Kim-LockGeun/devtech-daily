@@ -1,0 +1,46 @@
+{
+  "category": "Backend",
+  "title": "Spring Kafka 요청에 답장이 오기 전에 템플릿을 멈추면 어떻게 될까?",
+  "description": "Spring for Apache Kafka 4.2.1에서 수정한 대기 중 응답의 종료를 회귀 테스트에서 확인한다.",
+  "body": "Kafka로 재고 확인 요청을 보내고 답장을 기다리는 서비스가 배포 중 종료된다고 하자. 응답을 나타내는 퓨처가 완료되지 않으면 호출자는 요청이 끝났는지 즉시 판단할 수 없다. Spring for Apache Kafka 팀은 2026년 12월 24일 공개한 4.2.1에서 `ReplyingKafkaTemplate.stop()`을 호출할 때 대기 중인 응답 퓨처가 완료되지 않던 문제를 수정했다고 밝혔다.\n\n## 어떤 결과를 비교할까?\n\n퓨처는 나중에 응답이나 실패를 받을 수 있는 객체다. 이 사례에서는 정상 답장이 왔을 때의 완료와, 답장을 받기 전에 템플릿이 중지됐을 때의 완료를 구분한다. 템플릿이 반환한 퓨처에 응답이 들어 있는지와 그 객체가 대기 상태에 남아 있는지를 각각 확인한다.\n\n![요청을 보낸 상태 · 응답 퓨처가 대기 중 위에서 아래로. 템플릿 stop 호출 · 답장은 아직 오지 않음 위에서 아래로. 퓨처 상태 검증 · 완료 여부와 원인을 확인](images/2026-12-29-backend.svg)\n\n그림 1. 답장을 받기 전 템플릿을 종료한 경우의 퓨처 상태를 점검한다.\n\n## 따라 해보기\n\nSpring Kafka 4.2.1을 사용하고 요청·응답용 테스트 토픽과 별도 Kafka 브로커를 준비한다. 테스트에서는 먼저 응답 리스너가 할당을 마칠 때까지 기다린다. 정상 비교 요청은 테스트 응답기가 답장하게 두고, 종료 비교 요청의 답장만 보내지 않는다. 두 번째 요청의 전송이 성공했고 응답 퓨처가 아직 완료되지 않았는지 확인한 다음 `stop()`을 호출한다. 응답 시간 제한은 테스트의 관찰 시간보다 충분히 길게 설정하고, `isDone()`이 참이 되는지 짧은 제한 시간 안에서 관찰한다.\n\n## 결과 해석\n\n종료 비교에서는 응답 퓨처가 예외로 완료되는지 확인한다. 4.2.1 구현은 종료 시 아직 대기 목록에 남은 퓨처를 `KafkaException`으로 완료한다. `isDone()`만으로는 성공과 실패를 구분할 수 있으므로 `isCompletedExceptionally()`와 예외 원인도 확인한다. 이 글은 회귀 테스트 설계를 설명하며 브로커 실행 결과는 포함하지 않는다. 실제 서비스에서는 템플릿을 중지하기 전에 신규 요청의 유입을 막을지, 진행 중 요청을 얼마나 기다릴지도 별도로 정한다.",
+  "sources": [
+    {
+      "title": "Spring Kafka 4.2.1 발표",
+      "url": "https://spring.io/blog/2026/12/24/spring-kafka-4/",
+      "source": "Spring",
+      "date": "2026-12-24"
+    },
+    {
+      "title": "Spring Kafka 요청과 응답",
+      "url": "https://docs.spring.io/spring-kafka/reference/kafka/sending-messages.html",
+      "source": "Spring",
+      "date": ""
+    },
+    {
+      "title": "4.2.1 템플릿의 종료 구현",
+      "url": "https://github.com/spring-projects/spring-kafka/blob/v4.2.1/spring-kafka/src/main/java/org/springframework/kafka/requestreply/ReplyingKafkaTemplate.java#L337-L347",
+      "source": "Spring",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "대기 상태의 의미를 확인한다",
+      "완료와 정상 응답",
+      "어떤 결과를 비교할까?"
+    ],
+    [
+      "정상 응답과 종료를 재현한다",
+      "회귀 테스트",
+      "따라 해보기"
+    ],
+    [
+      "종료 정책을 정한다",
+      "결과 판단",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-29",
+  "slug": "2026-12-29-backend"
+}

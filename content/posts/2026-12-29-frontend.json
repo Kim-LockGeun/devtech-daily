@@ -1,0 +1,40 @@
+{
+  "category": "Frontend",
+  "title": "Safari에서 안내 카드의 모서리를 CSS만으로 사선으로 자를 수 있을까?",
+  "description": "Safari 27.3의 corner-shape와 border-radius를 조합하고, 속성이 없는 브라우저의 표시를 비교한다.",
+  "body": "공지 카드의 위쪽 두 모서리를 종이를 자른 것처럼 사선으로 만들고 싶다고 하자. Safari 27.3에서는 CSS `corner-shape`로 모서리의 모양을 바꿀 수 있다. WebKit은 2026년 12월 14일 공개한 이 버전에서 모서리를 사선으로 만드는 `bevel` 등의 모양을 지원한다고 밝혔다. 이 모양은 `border-radius`에서 크기가 지정된 모서리에 적용된다.\n\n## 크기와 모양을 나눠 지정한다\n\n`border-radius: 18px 18px 0 0`은 위쪽 두 모서리에만 크기를 준다. `corner-shape: bevel`을 더하면 지원 브라우저에서 그 두 모서리의 곡선이 사선으로 바뀐다. 아래쪽은 반지름이 0이라 그대로 직각이다.\n\n![위쪽 반지름 18px · 아래쪽 반지름은 0 위에서 아래로. 지원 브라우저 · 위쪽 모서리를 사선으로 위에서 아래로. 미지원 브라우저 · 위쪽 모서리는 둥근 모양](images/2026-12-29-frontend.svg)\n\n그림 1. 위쪽에만 반지름을 지정하면 모서리 모양도 위쪽에서만 달라진다.\n\n## 따라 해보기\n\n아래 내용을 `notice.html`에 저장한 다음 Safari 27.3에서 연다. `corner-shape`를 지웠을 때와 `border-radius`를 `0`으로 바꿨을 때 각각 위쪽 모서리를 비교한다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<style>\n  .notice {\n    max-width: 24rem;\n    padding: 1rem 1.25rem;\n    background: #def2eb;\n    border-radius: 18px 18px 0 0;\n    corner-shape: bevel;\n  }\n</style>\n<article class=\"notice\">\n  <h1>주말 배송 안내</h1>\n  <p>토요일 주문은 월요일부터 순서대로 출고한다.</p>\n</article>\n```\n\n## 결과 해석\n\n지원 브라우저에서는 위쪽 모서리만 사선으로 보이고, `corner-shape`를 무시하는 구버전에서는 위쪽이 둥글게 보일 것으로 기대한다. 반지름을 0으로 바꾸면 모양도 눈에 띄지 않는다. 장식에 사선이 꼭 필요한지 검토하고, 중요한 내용을 모서리 가까이에 붙이지 않는다. 이 예제에서 공지의 의미는 모서리 모양과 상관없이 제목과 본문으로 전달된다.",
+  "sources": [
+    {
+      "title": "Safari 27.3 WebKit 변경 사항",
+      "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/",
+      "source": "WebKit",
+      "date": "2026-12-14"
+    },
+    {
+      "title": "CSS corner-shape 문서",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/corner-shape",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "반지름과 모양을 구분한다",
+      "CSS 기준",
+      "크기와 모양을 나눠 지정한다"
+    ],
+    [
+      "예제 화면을 비교한다",
+      "브라우저 실습",
+      "따라 해보기"
+    ],
+    [
+      "구버전에 적용한다",
+      "대체 표시",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-29",
+  "slug": "2026-12-29-frontend"
+}

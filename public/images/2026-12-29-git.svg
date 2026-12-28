@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="272" viewBox="0 0 360 272">
+<rect width="360" height="272" rx="16" fill="#eff6f6"/>
+<rect x="16" y="12" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="37" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">임시 저장소 설정</text>
+<text x="30" y="59" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">Lab Editor와 예제 이메일</text>
+<path d="M180 80v12m-5-5 5 5 5-5" fill="none" stroke="#316560" stroke-width="2"/>
+<rect x="16" y="100" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="125" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">명령 실행 환경 확인</text>
+<text x="30" y="147" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">이름을 Review Bot으로 지정</text>
+<path d="M180 168v12m-5-5 5 5 5-5" fill="none" stroke="#316560" stroke-width="2"/>
+<rect x="16" y="188" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="213" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">git var로 조회</text>
+<text x="30" y="235" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">이름과 이메일이 별도 줄에 표시</text>
+</svg>
