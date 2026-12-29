@@ -1,0 +1,41 @@
+{
+  "category": "FinDev",
+  "title": "입력칸에 값이 보이는데 왜 저장 버튼이 빈 값으로 판단할까?",
+  "description": "모바일 자동완성 이후 입력칸과 내부 상태가 달라졌던 경험을 가상의 신청 화면으로 재현한다.",
+  "body": "모바일 입력 화면을 확인하다 자동완성으로 값이 채워진 뒤 다른 곳으로 초점이 이동하면, 화면에 보이는 값과 화면 코드가 기억한 상태가 달라지는 경우를 발견했다. 입력칸이 채워져 있어도 제출을 판단하는 코드가 그 사실을 모르고 있었다. 나는 실제 입력칸에 값이 있는지 확인하도록 개선했다. 아래에서는 실제 업무 화면 대신 공개용 가상 도서관 신청 화면으로 이 차이를 설명한다.\n\n## 값을 확인할 위치\n\n입력 이벤트에서 저장해 둔 상태는 화면의 현재 입력값과 다를 수 있다. 공개용 예제에서는 자동완성 동작 자체를 재현하는 대신, 스크립트로 값을 넣어 입력 이벤트가 없이 표시값과 내부 상태가 어긋나는 조건만 재현한다.\n\n![입력칸에 별칭 표시 · 화면에는 reader가 보임 위에서 아래로. 이벤트로 저장한 상태 · 이벤트가 없으면 값이 비어 있음 위에서 아래로. 제출 판단 시 확인 · 입력칸의 현재 값을 읽음](images/2026-12-30-findev.svg)\n\n그림 1. 가상 입력 화면에서 기억한 값과 현재 표시값을 비교한다.\n\n## 따라 해보기\n\n아래를 `form.html`로 저장해 브라우저에서 연다. 먼저 예제 채우기를 누르고 상태 비교를 누른다. 새로고침한 뒤 입력칸에 직접 회원 별칭을 적고 같은 버튼으로 비교한다. 이 화면은 값을 서버로 보내지 않는다.\n\n```html\n<!doctype html>\n<meta charset=\"utf-8\">\n<label>회원 별칭 <input id=\"alias\"></label>\n<button id=\"fill\">예제 채우기</button>\n<button id=\"check\">상태 비교</button>\n<output id=\"result\"></output>\n<script>\nconst field = document.querySelector('#alias');\nconst result = document.querySelector('#result');\nlet remembered = '';\nfield.addEventListener('input', () => { remembered = field.value; });\ndocument.querySelector('#fill').onclick = () => { field.value = 'reader'; };\ndocument.querySelector('#check').onclick = () => {\n  result.textContent = '저장 상태 ' + Boolean(remembered.trim())\n      + ' / 입력칸 ' + Boolean(field.value.trim());\n};\n</script>\n```\n\n## 결과 해석\n\n처음 예제 채우기를 누른 뒤에는 `저장 상태 false / 입력칸 true`가 나온다. 입력칸에 직접 입력하면 입력 이벤트가 발생해 두 값이 함께 참이 되는 것을 비교할 수 있다. 스크립트에서 `value`를 바꾸는 동작과 모든 브라우저의 자동완성이 똑같이 동작한다는 뜻은 아니다.\n\n공개 예제를 실제 서비스로 확장한다면 제출 직전에 필요한 입력을 다시 읽고, 서버도 형식과 값을 검증한다. 브라우저와 자동완성 방식에 따라 이벤트 순서가 다를 수 있으므로 제출 가능 여부를 판단하는 코드에서 어떤 값을 읽는지 확인한다.",
+  "sources": [
+    {
+      "title": "input 이벤트 문서",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event",
+      "source": "MDN",
+      "date": ""
+    },
+    {
+      "title": "HTML 입력 요소 표준",
+      "url": "https://html.spec.whatwg.org/multipage/input.html#dom-input-value",
+      "source": "WHATWG",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "표시값과 내부 상태가 다르다",
+      "확인 기준",
+      "값을 확인할 위치"
+    ],
+    [
+      "가상 입력칸에서 비교한다",
+      "브라우저 예제",
+      "따라 해보기"
+    ],
+    [
+      "자동완성 사례에 적용한다",
+      "해석 범위",
+      "결과 해석"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2026-12-30",
+  "slug": "2026-12-30-findev",
+  "topic_id": "form-focus"
+}
