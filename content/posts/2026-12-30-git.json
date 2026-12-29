@@ -1,0 +1,40 @@
+{
+  "category": "Git",
+  "title": "패치 본문과 버전 비교표에 서로 다른 Git 노트를 넣을 수 있을까?",
+  "description": "Git 2.98의 format-patch 옵션으로 패치 설명과 range-diff에 포함할 노트를 분리한다.",
+  "body": "두 번째 버전의 패치를 이메일로 보내면서, 현재 변경의 설명은 패치에 넣고 이전 버전과 달라진 이유는 비교표에 넣고 싶을 수 있다. Git 2.98은 2026년 12월 21일 공개됐으며, `git format-patch`의 `--range-diff-notes`로 버전 비교에 쓸 노트를 따로 고를 수 있게 했다. 이 옵션은 커밋을 다시 쓰지 않고 생성할 패치의 출력 내용을 바꾼다.\n\n## 노트가 들어가는 자리\n\nGit 노트는 커밋 객체와 별도로 붙이는 설명이다. `--notes=patch`는 패치에 넣을 노트 참조를 지정한다. `--range-diff-notes=review`는 `--range-diff`가 비교하는 두 버전에 적용할 노트 참조를 지정한다. 기본 동작에서는 비교표에도 패치와 같은 노트가 사용된다.\n\n![커밋에 노트 추가 · patch와 review를 따로 둠 위에서 아래로. 패치 본문 · --notes=patch 위에서 아래로. 이전 버전과 비교 · --range-diff-notes=review](images/2026-12-30-git.svg)\n\n그림 1. 전송할 패치 설명과 비교표에서 서로 다른 노트를 읽는다.\n\n## 따라 해보기\n\nGit 2.98이 설치된 환경의 빈 임시 디렉터리에서 실행한다. 두 버전은 같은 기준 커밋에서 갈라지며 데이터 파일에는 같은 줄을 추가한다. 비교가 눈에 보이도록 검토 노트만 두 버전에서 다르게 적는다.\n\n```sh\ngit init -b main\ngit config user.name Lab\ngit config user.email lab@example.invalid\ngit config commit.gpgSign false\nprintf 'base\\n' > demo.txt\ngit add demo.txt\ngit commit -m base\ngit branch base\ngit switch -c v1\nprintf 'item\\n' >> demo.txt\ngit commit -am item\ngit notes --ref=review add -m 'review v1'\ngit switch -c v2 base\nprintf 'item\\n' >> demo.txt\ngit commit -am 'item revised'\ngit notes --ref=patch add -m 'patch explanation'\ngit notes --ref=review add -m 'review v2'\ngit format-patch --stdout --notes=patch --range-diff=v1 \\\n  --range-diff-notes=review -1 v2 > draft.patch\ngrep -nE 'patch explanation|review v[12]|Range-diff' draft.patch\n```\n\n## 결과 해석\n\n한 편짜리 패치에서는 배경 설명과 버전 비교표가 같은 파일에 들어간다. `patch explanation`은 패치 설명에서, `review v1`과 `review v2`는 비교 구역에서 찾는다. 여러 커밋을 발송할 때는 커버 레터를 만들어 비교표를 확인할 수 있다. 실제 발송 전에 노트가 공개할 내용인지 확인한다. 이 예제는 이메일을 보내지 않고 파일만 만든다.",
+  "sources": [
+    {
+      "title": "Git 2.98 format-patch 문서",
+      "url": "https://git-scm.com/docs/git-format-patch/2.98.0",
+      "source": "Git",
+      "date": "2026-12-21"
+    },
+    {
+      "title": "git-notes 공식 문서",
+      "url": "https://git-scm.com/docs/git-notes",
+      "source": "Git",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "출력에서 노트 위치를 구분한다",
+      "두 옵션의 의미",
+      "노트가 들어가는 자리"
+    ],
+    [
+      "버전 두 개를 비교한다",
+      "임시 저장소",
+      "따라 해보기"
+    ],
+    [
+      "공개할 내용을 점검한다",
+      "출력 확인",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-30",
+  "slug": "2026-12-30-git"
+}
