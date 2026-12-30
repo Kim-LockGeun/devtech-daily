@@ -1,0 +1,41 @@
+{
+  "category": "Backend",
+  "title": "Node.js의 URLPattern으로 주문 상세 경로에서 주문 번호를 꺼낼 수 있을까?",
+  "description": "Node.js 27 알파에서 안정 단계로 표시된 URLPattern으로 경로의 주문 번호를 읽고, HTTP 메서드와 입력 검증을 분리한다.",
+  "body": "외부 라이브러리 없이 주문 상세 경로를 분류하는 작은 Node.js 서버를 만든다고 하자. `/orders/42`에서는 주문 번호 `42`를 읽고, `/orders/42/items`는 별도 경로로 보내야 한다. Node.js 팀이 2026년 12월 30일 공개한 `v27.0.0-alpha.0.6.0`에는 경로 템플릿과 일치하는 부분을 이름으로 꺼낼 수 있는 `URLPattern`을 안정 단계로 표시한 변경이 들어갔다. API의 안정 단계와 별개로 이번 Node.js 배포판 자체는 알파다.\n\n## 경로에서 읽은 값은 문자열이다\n\n`new URLPattern({ pathname: '/orders/:orderId' })`는 주문 번호에 해당하는 경로 한 구간에 이름을 붙인다. `exec()`가 일치 결과를 반환하면 `pathname.groups.orderId`에서 그 문자열을 읽을 수 있다. 일치하지 않으면 `null`이 돌아온다. 이 패턴에는 숫자 조건을 넣지 않았으므로 `abc`도 경로에는 일치한다.\n\n![주문 상세 경로 · /orders/42 위에서 아래로. URLPattern 일치 · orderId에 문자열 42 추출 위에서 아래로. 입력 검증 · 형식 검사 후 주문 조회](images/2026-12-31-backend.svg)\n\n그림 1. 경로 일치와 주문 번호의 형식 검사를 나누면 각 실패를 따로 다룰 수 있다.\n\n## 따라 해보기\n\n다음 코드를 `orders.mjs`로 저장한다. 전역 `URLPattern`이 있는 Node.js에서 `node orders.mjs`를 실행한다. 설치 버전에 전역 객체가 있는지는 `node -p 'typeof URLPattern'`으로 먼저 확인할 수 있다.\n\n```js\nconst detail = new URLPattern({ pathname: '/orders/:orderId' })\nfor (const path of ['/orders/42', '/orders/abc', '/orders/42/items']) {\n  const id = detail.exec(path, 'http://localhost')?.pathname.groups.orderId\n  const result = id === undefined ? 'other route'\n    : /^[0-9]+$/.test(id) ? id : 'invalid order id'\n  console.log(path, result)\n}\n```\n\n## 결과 해석\n\n이 예제는 Node.js 24.24.0에서 각각 `42`, `invalid order id`, `other route`가 출력되는 것을 확인했다. 27 알파의 안정성 표기는 공식 릴리스 노트로 확인했다. 실서버에서는 여기서 추출한 문자열을 HTTP 메서드나 주문 조회 권한 검사에 대신 쓸 수 없다. 예제의 숫자 검사는 문자열이 0부터 9까지의 문자로만 이루어졌는지 확인한다. 주문 번호의 범위와 존재 여부는 애플리케이션 규칙에 맞게 별도로 확인한다.",
+  "sources": [
+    {
+      "title": "Node.js 27 알파 릴리스",
+      "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.6.0",
+      "source": "Node.js 프로젝트",
+      "date": "2026-12-30"
+    },
+    {
+      "title": "Node.js URL API",
+      "url": "https://nodejs.org/api/url.html",
+      "source": "Node.js 프로젝트",
+      "date": ""
+    },
+    {
+      "title": "URL Pattern 표준",
+      "url": "https://urlpattern.spec.whatwg.org/",
+      "source": "WHATWG",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "경로 세 가지를 비교하고 싶다",
+      "Node.js에서 예제를 실행한다",
+      "따라 해보기"
+    ],
+    [
+      "abc도 경로에 들어오는지 궁금하다",
+      "일치와 검증의 차이를 확인한다",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-31",
+  "slug": "2026-12-31-backend"
+}

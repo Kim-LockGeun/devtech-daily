@@ -1,0 +1,35 @@
+{
+  "category": "Git",
+  "title": "Git reflog 정리 후보를 확인하려면 무엇을 봐야 할까?",
+  "description": "Git 2.98.0에서 이름을 지정한 참조의 reflog를 미리 정리할 때 출력 문구가 어떻게 바뀌는지 확인한다.",
+  "body": "로컬 브랜치가 어제 가리키던 커밋을 찾아야 하는데, 동료가 Git 참조의 이동 기록인 reflog를 정리하려고 한다. 이럴 때 `git reflog expire --dry-run`을 쓰면 어떤 기록이 정리 대상인지 미리 볼 수 있다. 2026년 12월 21일 공개된 Git 2.98.0은 브랜치 이름처럼 참조 이름을 직접 지정한 경우에도 정리 후보를 실제 삭제로 오해하지 않도록 출력 문구를 바로잡았다.\n\n## 출력 문구와 기록 개수는 따로 확인한다\n\n이전 출력에서는 이름을 지정한 참조를 미리 정리할 때 후보를 `prune`이라고 표시할 수 있었다. 2.98.0부터는 그 자리에 `would prune`이라고 표시한다. 두 경우 모두 `--dry-run`은 정리할 기록을 보여 주기 위한 옵션이다. 브랜치의 reflog 기록 수를 전후로 비교하면 출력 해석과 별개로 실습 저장소에 남은 기록을 확인할 수 있다.\n\n![임시 main 브랜치 · 빈 커밋 두 개를 만든다 위에서 아래로. 정리 후보 확인 · dry-run으로 후보만 출력한다 위에서 아래로. 기록 개수 비교 · 실행 앞뒤 모두 두 항목](images/2026-12-31-git.svg)\n\n그림 1. 후보 문구를 보고 브랜치의 실제 이동 기록 개수를 다시 세는 실습이다.\n\n## 따라 해보기\n\n아래 명령은 Bash와 Git이 있는 환경에서 임시 저장소를 만든다. 파일 없이 커밋 두 개를 만든 뒤, `refs/heads/main`의 reflog만 미리 확인한다. `--expire=all`은 시각과 무관하게 모든 기록을 후보로 삼기 위해 실습에 넣었다.\n\n```sh\nsandbox_dir=$(mktemp -d)\ngit -C \"$sandbox_dir\" init -q -b main\ngit -C \"$sandbox_dir\" config user.name Example\ngit -C \"$sandbox_dir\" config user.email example@example.com\ngit -C \"$sandbox_dir\" commit -q --allow-empty -m first\ngit -C \"$sandbox_dir\" commit -q --allow-empty -m second\ngit -C \"$sandbox_dir\" reflog show refs/heads/main | wc -l\ngit -C \"$sandbox_dir\" reflog expire --dry-run --verbose --expire=all refs/heads/main\ngit -C \"$sandbox_dir\" reflog show refs/heads/main | wc -l\n```\n\n## 결과 해석\n\n두 줄 수는 모두 2가 되어야 한다. Git 2.98.0에서는 가운데 명령이 두 커밋에 대해 `would prune`을 표시하는 것이 기대 결과다. 다른 버전에서 출력 문구가 다르면 `git --version`과 실제 기록 개수를 함께 확인한다. 팀의 보존 기간을 검토할 때는 이 실습의 `--expire=all`을 복사하지 말고 해당 저장소의 만료 설정을 먼저 확인한다. reflog는 로컬 참조의 이동 기록이므로 협업자의 로컬 기록까지 보여 주지 않는다.",
+  "sources": [
+    {
+      "title": "Git 2.98.0 릴리스 노트",
+      "url": "https://github.com/git/git/blob/v2.98.0/Documentation/RelNotes/2.98.0.adoc",
+      "source": "Git 프로젝트",
+      "date": "2026-12-21"
+    },
+    {
+      "title": "git reflog 명령 문서",
+      "url": "https://git-scm.com/docs/git-reflog",
+      "source": "Git 프로젝트",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "정리 후보만 확인하고 싶다",
+      "임시 저장소에서 미리 확인한다",
+      "따라 해보기"
+    ],
+    [
+      "prune이라는 문구가 나왔다",
+      "Git 버전과 기록 수를 비교한다",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2026-12-31",
+  "slug": "2026-12-31-git"
+}

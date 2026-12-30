@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="272" viewBox="0 0 360 272">
+<rect width="360" height="272" rx="16" fill="#eff6f6"/>
+<rect x="16" y="12" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="37" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">배지 제목</text>
+<text x="30" y="59" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">Spring Fair</text>
+<rect x="16" y="100" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="125" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">방식 1 · 인라인 경로</text>
+<text x="30" y="147" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">textPath에 경로 좌표 작성</text>
+<rect x="16" y="188" width="328" height="64" rx="10" fill="#fff" stroke="#9dbfbc"/>
+<text x="30" y="213" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="17" font-weight="bold" fill="#123e3c">방식 2 · ID 참조</text>
+<text x="30" y="235" font-family="Noto Sans CJK KR, Arial, sans-serif" font-size="15" fill="#304b4a">href로 별도 경로 연결</text>
+</svg>
