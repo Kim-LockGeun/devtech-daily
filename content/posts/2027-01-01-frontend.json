@@ -1,0 +1,41 @@
+{
+  "category": "Frontend",
+  "title": "날짜 입력칸에서 고른 1월 1일이 왜 화면에서는 12월 31일일까?",
+  "description": "Safari 27.3의 Temporal.PlainDate로 날짜만 받는 값과 특정 시각을 구분하고 시간대에 따른 표시 차이를 비교한다.",
+  "body": "도서관 예약 화면에서 사용자가 날짜 입력칸에 1월 1일을 골랐는데, 예약 확인 문구에는 12월 31일이 나올 수 있다. 입력값을 `Date`의 특정 시각으로 바꾼 뒤 다른 시간대의 날짜로 표시했을 때 생기는 문제다. WebKit이 2026년 12월 14일 소개한 Safari 27.3은 JavaScript의 `Temporal`을 지원한다. 예약 조건이 시각이나 시간대를 포함하지 않는 달력 날짜라면 `Temporal.PlainDate`로 그 의미를 유지할 수 있다.\n\n## 날짜와 시각은 저장 의미가 다르다\n\nJavaScript에서 `new Date('2027-01-01')`은 UTC 기준 1월 1일 자정의 시각을 가리킨다. 그 시각을 로스앤젤레스 시간으로 표시하면 현지에서는 아직 12월 31일이다. `PlainDate.from('2027-01-01')`은 시간대가 없는 달력 날짜를 저장하므로, 같은 값을 날짜 문자열로 다시 표시하면 1월 1일을 유지한다.\n\n![입력칸의 달력 날짜 · 2027-01-01 위에서 아래로. 방식 1 · Date로 시각 만들기 · 로스앤젤레스에서는 12월 31일 위에서 아래로. 방식 2 · PlainDate로 보관 · 2027-01-01 유지](images/2027-01-01-frontend.svg)\n\n그림 1. 같은 날짜 입력을 특정 시각으로 변환한 경우와 달력 날짜로 보관한 경우를 비교한다.\n\n## 따라 해보기\n\nSafari 27.3처럼 `Temporal`을 지원하는 브라우저에서 개발자 도구 콘솔을 연다. 다음 코드는 입력칸에서 읽었다고 가정한 날짜 문자열 하나를 두 방식으로 표시한다. 첫 출력은 운영체제 설정과 무관하게 로스앤젤레스 시간대를 지정한다.\n\n```js\nconst selected = '2027-01-01'\nconst format = new Intl.DateTimeFormat('ko-KR', {\n  timeZone: 'America/Los_Angeles',\n  dateStyle: 'long'\n})\n\nconsole.log(format.format(new Date(selected)))\nconsole.log(Temporal.PlainDate.from(selected).toString())\n```\n\n## 결과 해석\n\n첫 줄은 2026년 12월 31일, 둘째 줄은 `2027-01-01`이 기대 결과다. Node.js 24.24.0에서 Temporal 실험 옵션을 켜고 같은 예제를 실행해 두 날짜를 확인했다. 날짜만 다루고 `Temporal` 지원 범위를 넓혀야 한다면, 검증한 날짜 문자열을 유지하는 것도 한 방법이다. 반면 예약이 시작되는 정확한 시각을 여러 지역에 표시하는 화면에는 시간대나 절대 시각이 필요하다. 입력칸이 날짜처럼 보인다는 이유만으로 서버의 모든 시각 필드를 `PlainDate`로 바꿀 수는 없다.",
+  "sources": [
+    {
+      "title": "Safari 27.3의 Temporal 소개",
+      "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/",
+      "source": "WebKit",
+      "date": "2026-12-14"
+    },
+    {
+      "title": "Temporal.PlainDate",
+      "url": "https://tc39.es/proposal-temporal/docs/plaindate.html",
+      "source": "TC39",
+      "date": ""
+    },
+    {
+      "title": "Date의 날짜 시간 문자열 형식",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date#date_time_string_format",
+      "source": "MDN",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "선택한 날짜가 하루 앞당겨졌다",
+      "같은 입력을 두 가지로 표시한다",
+      "따라 해보기"
+    ],
+    [
+      "서버가 받는 데이터도 바꿔야 할지 궁금하다",
+      "날짜와 시각의 용도를 구분한다",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2027-01-01",
+  "slug": "2027-01-01-frontend"
+}

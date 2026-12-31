@@ -1,0 +1,36 @@
+{
+  "category": "FinDev",
+  "title": "같은 주문 내역인데 왜 모바일에서만 일부 주문이 빠질까?",
+  "description": "같은 기능에서 채널별 표시 데이터가 달랐던 경험을 가상의 주문 내역으로 재구성해 비교 기준을 잡는다.",
+  "body": "PC 웹과 모바일 웹에 같은 기능을 제공했는데, 두 화면에 표시되는 데이터가 서로 달라 오류가 발생한 적이 있다. 나는 두 채널에서 같은 기능을 확인해 표시 결과가 달라지는 원인을 찾아 수정했다. 이 글은 당시 문제를 가상의 주문 내역으로 옮겼다. 고객이 같은 주문 내역을 열었는데 PC에는 배송 중인 주문도 보이고 모바일에는 배송 완료 주문만 보이는 상황이다.\n\n## 화면을 비교할 때 입력부터 맞춘다\n\n두 화면의 캡처만 보면 배송 중인 주문이 모바일 화면에서 사라졌다는 점은 알 수 있다. 다만 API 응답에 없었던 건지, 같은 응답을 받고도 모바일이 그 주문을 걸러 냈는지는 캡처만으로 구분하기 어렵다. 아래 공개용 예제에서는 두 화면에 같은 응답을 주고 표시 조건만 달리해 후자를 재현한다. 필터 차이는 실습을 위해 설정한 조건이다.\n\n![같은 주문 응답 · A 배송 중 · B 완료 · C 취소 위에서 아래로. 화면마다 다른 필터 · PC A·B / 모바일 B 위에서 아래로. 같은 표시 기준 적용 · 두 화면에 A·B 표시](images/2027-01-01-findev.svg)\n\n그림 1. 가상의 주문 API 응답을 고정하고 두 화면의 표시 조건만 비교한다.\n\n## 따라 해보기\n\nNode.js에서 아래 내용을 `channel-parity.mjs`로 저장하고 `node channel-parity.mjs`를 실행한다. 주문 화면에 배송 중과 배송 완료를 모두 보여 준다는 가상의 요구사항을 정해 두고, 나열된 주문 ID를 비교한다.\n\n```js\nconst orders = [\n  { id: 'A', status: 'IN_TRANSIT' },\n  { id: 'B', status: 'DELIVERED' },\n  { id: 'C', status: 'CANCELLED' }\n]\nconst ids = list => list.map(order => order.id).join(', ')\nconst visible = o => ['IN_TRANSIT', 'DELIVERED'].includes(o.status)\nconsole.log('PC:', ids(orders.filter(visible)))\nconsole.log('Mobile before:', ids(orders.filter(o => o.status === 'DELIVERED')))\nconsole.log('Mobile after:', ids(orders.filter(visible)))\n```\n\n## 결과 해석\n\n공개용 예제에서는 첫 줄이 `A, B`, 둘째 줄이 `B`, 셋째 줄이 `A, B`로 나왔다. 자바스크립트의 `filter()`는 주어진 조건을 통과한 요소만 새 배열에 담으므로, 원본 주문이 같아도 필터가 다르면 결과가 달라진다. 이 실습에서 확인한 범위는 가상의 화면 조건이다. 실제 화면에서 API 응답부터 다르다면 필터를 맞추기 전에 조회 조건부터 대조해야 한다.\n\n## 실무에서 확장한다면\n\n같은 결과가 요구되는 기능이라면 한 채널을 기준으로 다른 채널을 그대로 맞추기 전에, 어떤 주문이 보여야 하는지부터 확인할 수 있다. 기대하는 주문 ID를 양쪽 회귀 테스트에 같은 데이터로 넣으면, 이후 어느 한 채널에서 다시 항목이 빠질 때 차이를 재현하기 쉽다. 채널에 따라 제공 범위가 다른 기능에는 먼저 그 차이를 테스트 조건으로 명시한다.",
+  "sources": [
+    {
+      "title": "Array.prototype.filter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter",
+      "source": "MDN",
+      "date": ""
+    },
+    {
+      "title": "Array.prototype.filter 표준",
+      "url": "https://tc39.es/ecma262/multipage/indexed-collections.html#sec-array.prototype.filter",
+      "source": "ECMA International",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "한 화면에서만 주문이 빠진다",
+      "같은 응답으로 화면 조건을 비교한다",
+      "따라 해보기"
+    ],
+    [
+      "필터를 고치기 전에 확인할 것이 궁금하다",
+      "응답과 표시 조건을 나눠 확인한다",
+      "결과 해석"
+    ]
+  ],
+  "mode": "실무 경험 기반 기술 노트",
+  "date": "2027-01-01",
+  "slug": "2027-01-01-findev",
+  "topic_id": "channel-parity"
+}
