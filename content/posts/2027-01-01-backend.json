@@ -1,0 +1,41 @@
+{
+  "category": "Backend",
+  "title": "Node.js에서 navigator로 읽은 CPU 수를 작업자 수로 바로 써도 될까?",
+  "description": "Node.js 27 알파의 navigator 안정 단계 변경을 살펴보고 CPU 정보와 서버의 작업자 수 설정을 구분한다.",
+  "body": "Node.js에서 사진 썸네일을 만드는 작업을 여러 작업자에게 나눠 맡기려 한다. 브라우저와 서버가 함께 쓰는 상태 표시 코드에서는 `navigator.hardwareConcurrency`가 보이지만, 이 숫자만큼 작업자를 띄우면 적당한지는 별개의 문제다. Node.js가 2026년 12월 30일 공개한 `v27.0.0-alpha.0.6.0`에서는 전역 `navigator`를 안정 단계로 올렸다. 배포판은 알파이며 이 변경으로 작업자 수의 적정값이 정해지는 것은 아니다.\n\n## 설치 환경의 숫자와 작업 상한을 구분한다\n\n`navigator.hardwareConcurrency`는 사용 가능한 논리 프로세서 수를 나타낸다. 서버 코드에서 병렬 작업의 출발점을 잡을 때는 Node.js의 `os.availableParallelism()`을 사용할 수 있다. 이 함수는 프로그램이 쓸 기본 병렬성의 추정치를 반환한다. 여기에 이미지 디코딩이 쓰는 메모리와 동시에 처리할 작업량을 고려해 애플리케이션 상한을 따로 둔다.\n\n![서버가 제공하는 추정치 · os.availableParallelism() 위에서 아래로. 애플리케이션별 작업 상한 · 실습에서는 최대 4개 위에서 아래로. 두 값 중 작은 값 선택 · 운영에서는 부하를 측정해 조정](images/2027-01-01-backend.svg)\n\n그림 1. 런타임이 제공하는 추정치에 애플리케이션의 처리 상한을 적용한다.\n\n## 따라 해보기\n\nNode.js에서 다음 코드를 `workers.mjs`로 저장한다. `node workers.mjs`를 실행하면 프로세서 수, 병렬성 추정치, 실습용 작업자 상한을 한 줄씩 비교할 수 있다. 예제의 상한 4는 동작을 비교하기 위한 값이다.\n\n```js\nimport { availableParallelism } from 'node:os'\n\nconst estimate = availableParallelism()\nconst appLimit = 4\nconsole.log('navigator:', globalThis.navigator?.hardwareConcurrency)\nconsole.log('estimate:', estimate)\nconsole.log('workers:', Math.min(estimate, appLimit))\n```\n\n## 결과 해석\n\n병렬성 추정치가 2라면 예제는 작업자 수로 2를 고르고, 8이라면 상한인 4를 고른다. `navigator`가 없는 설치 환경에서는 첫 줄이 `undefined`일 수 있다. 다른 두 줄의 계산은 `availableParallelism()`을 지원하는 Node.js에서 그대로 작동한다. Node.js 24.24.0에서 같은 코드로 병렬성 추정치에 상한이 적용되는 것을 확인했다. 이 예제의 확인 범위는 작업자 수 계산까지다. 운영값은 같은 워크로드에서 처리 시간과 메모리를 함께 측정해 조정한다.",
+  "sources": [
+    {
+      "title": "Node.js 27 알파 릴리스",
+      "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.6.0",
+      "source": "Node.js 프로젝트",
+      "date": "2026-12-30"
+    },
+    {
+      "title": "Node.js navigator 전역 객체",
+      "url": "https://nodejs.org/api/globals.html#navigator",
+      "source": "Node.js 프로젝트",
+      "date": ""
+    },
+    {
+      "title": "os.availableParallelism",
+      "url": "https://nodejs.org/api/os.html#osavailableparallelism",
+      "source": "Node.js 프로젝트",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "서버에서 세 숫자를 비교하고 싶다",
+      "Node.js에서 예제를 실행한다",
+      "따라 해보기"
+    ],
+    [
+      "출력된 수를 운영 상한으로 쓸 수 있을지 궁금하다",
+      "추정치와 실측의 범위를 확인한다",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2027-01-01",
+  "slug": "2027-01-01-backend"
+}
