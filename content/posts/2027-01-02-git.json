@@ -1,0 +1,35 @@
+{
+  "category": "Git",
+  "title": "폴더를 옮긴 뒤 Git worktree가 옛 경로를 가리키면 어떻게 고칠까?",
+  "description": "Git 2.98.0 변경 내역에 추가된 repair 명령 자동완성을 계기로, 수동으로 옮긴 작업 폴더의 연결을 복구한다.",
+  "body": "리뷰용 Git 작업 폴더를 파일 탐색기로 다른 위치에 옮겼더니, 원래 저장소에서 `git worktree list`를 실행해도 예전 경로가 보일 수 있다. 파일이 이동해도 Git이 기억하는 경로까지 자동으로 바뀌지는 않기 때문이다. 기존 `git worktree repair`로 그 연결을 다시 맞출 수 있다. 2026년 12월 21일 공개된 Git 2.98.0은 배포 소스의 셸 자동완성 스크립트에서 `repair` 하위 명령을 제안하도록 바꿨다.\n\n## 연결을 수리하기 전에 새 경로를 확인한다\n\n하나의 저장소에서 여러 브랜치를 동시에 펼쳐 놓으려면 연결된 작업 트리, 즉 별도 작업 폴더를 만들 수 있다. 이미 한 폴더만 수동으로 옮겼다면 메인 작업 폴더에서 실제 새 경로를 `repair`에 전달한다. 앞으로 이동할 폴더라면 Git이 경로도 함께 갱신하도록 `git worktree move`를 쓸 수 있다. 여기서는 이동 후에 문제를 알아챈 경우를 다룬다.\n\n![리뷰용 폴더를 옮김 · review-old → review-new 위에서 아래로. 메인 폴더에서 연결 수리 · repair에 새 경로를 넘긴다 위에서 아래로. 목록과 파일 확인 · 새 경로와 메모가 보인다](images/2027-01-02-git.svg)\n\n그림 1. 메인 저장소에 기록된 경로를 실제 작업 폴더의 위치와 다시 맞춘다.\n\n## 따라 해보기\n\n아래 명령은 Bash와 Git이 있는 환경에서 일회용 저장소를 만든다. 리뷰용 작업 트리에 파일을 하나 만든 뒤 폴더를 직접 옮긴다. `list`의 전후 경로와 파일의 내용을 함께 확인한다.\n\n```sh\nset -eu\nscratch=$(mktemp -d)\ncd \"$scratch\"\ngit init -q -b main repo\ngit -C repo -c user.name=Example -c user.email=example@example.com \\\n  commit -q --allow-empty -m base\ngit -C repo worktree add -qb review \"$scratch/review-old\"\nprintf 'review notes\\n' > review-old/notes.txt\nmv review-old review-new\ngit -C repo worktree list --porcelain | grep '^worktree '\ngit -C repo worktree repair \"$scratch/review-new\"\ngit -C repo worktree list --porcelain | grep '^worktree '\ngit -C review-new status --short\ncat review-new/notes.txt\n```\n\n## 결과 해석\n\nGit 2.56.1에서 실행했을 때 작업 트리 목록에 표시되는 경로가 `review-old`에서 `review-new`로 바뀌었다. 새 폴더의 `git status --short`에는 추적하지 않은 `notes.txt`가 남았고 내용도 그대로 읽혔다. 이 예제는 존재하는 폴더와 저장소 사이의 연결을 고친다. 폴더나 파일 자체가 삭제됐다면 다른 복구 경로를 확인해야 한다. 자동완성 제안은 설치된 셸 초기화 스크립트에 따라 달라진다.",
+  "sources": [
+    {
+      "title": "Git 2.98.0 릴리스 노트",
+      "url": "https://raw.githubusercontent.com/git/git/v2.98.0/Documentation/RelNotes/2.98.0.adoc",
+      "source": "Git 프로젝트",
+      "date": "2026-12-21"
+    },
+    {
+      "title": "git worktree 명령 문서",
+      "url": "https://git-scm.com/docs/git-worktree",
+      "source": "Git 프로젝트",
+      "date": ""
+    }
+  ],
+  "guide_choices": [
+    [
+      "이미 탐색기에서 폴더를 옮겼다",
+      "임시 저장소에서 repair를 실행한다",
+      "따라 해보기"
+    ],
+    [
+      "수리 후 파일이 남는지 궁금하다",
+      "목록과 파일을 각각 확인한다",
+      "결과 해석"
+    ]
+  ],
+  "mode": "편집 기술 노트",
+  "date": "2027-01-02",
+  "slug": "2027-01-02-git"
+}
